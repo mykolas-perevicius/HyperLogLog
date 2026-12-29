@@ -62,7 +62,7 @@ static bool update(hll *s, unsigned index, uint8_t rank)
     if (s->used == s->capacity) {
         unsigned cap = s->capacity ? 2 * s->capacity : 8;
         /* Bound insertion costs even at high precision. */
-        if (cap > 512 || cap * sizeof(pair) >= (1u << s->p)) {
+        if (cap > 512 || cap * sizeof(pair) >= ((size_t)1 << s->p)) {
             if (!expand(s)) return false;
             s->dense[index] = rank;
             return true;
