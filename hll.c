@@ -159,6 +159,35 @@ double hll_estimate(const hll *s)
     return z == 0 ? INFINITY : (double)m * m / (2 * log(2.) * z);
 }
 
+bool hll_compare(const hll *a, const hll *b, hll_comparison *out)
+{
+    if (!a || !b || !out || a->seed != b->seed || a->p != b->p) return false;
+    hll *both = hll_create(a->p, a->seed);
+    if (!both || !hll_merge(both, a) || !hll_merge(both, b)) {
+        hll_free(both);
+        return false;
+    }
+    double u = hll_estimate(both);
+    hll_free(both);
+    double x = hll_estimate(a), y = hll_estimate(b);
+    if (!isfinite(u) || !isfinite(x) || !isfinite(y)) return false;
+
+    /* Constrain the union so subtraction cannot yield negative counts.
+       Use differences first to avoid cancellation for identical inputs. */
+    u = fmin(x + y, fmax(u, fmax(x, y)));
+    out->a_only = u - y;
+    out->b_only = u - x;
+    out->intersection = fmax(0, fmin(x, y) - (u - fmax(x, y)));
+
+    /* Twice the sum of the typical absolute errors of each operand.
+       These estimates are correlated, so this is only a warning scale. */
+    double factor = 2 * 1.04 / sqrt((double)(1u << a->p));
+    out->intersection_uncertain = out->intersection < factor * (x + y + u);
+    out->a_only_uncertain = out->a_only < factor * (u + y);
+    out->b_only_uncertain = out->b_only < factor * (u + x);
+    return true;
+}
+
 size_t hll_size(const hll *s) { return 17 + (1u << s->p); }
 
 /* HLL1 | p | 8 seed bytes | m ranks | 4 checksum bytes, little endian.

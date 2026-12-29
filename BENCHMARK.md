@@ -56,3 +56,36 @@ It does not predict CLI throughput for long lines.
 | 14 | 100,000 | 0.8281 | 0.9093 | 65.79 | 29.08 |
 | 14 | 1,000,000 | 0.8290 | 0.8501 | 69.72 | 28.65 |
 | 14 | 10,000,000 | 0.8545 | 0.7940 | 69.79 | 28.04 |
+
+## Apache DataSketches 5.2.0
+
+We compared the [Apache DataSketches Python package](https://pypi.org/project/datasketches/5.2.0/)
+using its HLL_4 mode and compact serialization with this library's HLL1
+format. Both had p = 12 (4,096 buckets). Each received the same 32 streams
+of unique ASCII strings, formatted as trial/key with trials 0–31 and keys
+1 through N. Neither sketch was merged. Each used its own native hash and
+estimator. The library used seed zero. Exact counts follow from the key
+construction. RMS is relative to the exact count. Bytes are mean serialized
+lengths across trials, not peak RAM or memory allocator sizes.
+
+| Keys | Our RMS % | Apache RMS % | Our bytes | Apache bytes |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 0.1232 | 0.0000 | 4,113 | 52.0 |
+| 100 | 0.9784 | 0.0000 | 4,113 | 412.0 |
+| 1,000 | 1.3824 | 0.7528 | 4,113 | 2,088.4 |
+| 10,000 | 1.3218 | 0.8492 | 4,113 | 2,090.4 |
+| 100,000 | 1.4034 | 1.0876 | 4,113 | 2,093.4 |
+
+**We lost on both error and saved size at every checkpoint.** HLL1 always
+saves one byte per bucket, even when sparse in memory. Apache uses compact
+storage for small sets and packs most dense ranks into four bits. Zero at
+the displayed precision does not guarantee exact counts. This test does
+not measure speed or isolate the effect of the estimator from the hash.
+
+Reproduce on Linux with Python 3.12 in a virtual environment.
+
+```sh
+python -m pip install datasketches==5.2.0
+cc -O2 -std=c11 -shared -fPIC hll.c -lm -o libhll.so
+python tests/compare.py ./libhll.so
+```

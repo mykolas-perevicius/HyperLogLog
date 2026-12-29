@@ -5,6 +5,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef struct hll hll;
 
 /* p = 6..16. Creation and load return NULL on failure. Caller owns the result. */
@@ -17,6 +21,17 @@ bool hll_add(hll *s, const void *key, size_t len);
 double hll_estimate(const hll *s);
 bool hll_merge(hll *dst, const hll *src);
 
+/* Inclusion-exclusion can lose most significant digits for small results.
+   The flags are heuristic warnings, not confidence intervals. */
+typedef struct {
+    double intersection, a_only, b_only;
+    bool intersection_uncertain, a_only_uncertain, b_only_uncertain;
+} hll_comparison;
+
+/* Neither input is modified. On failure (incompatible sketches, saturation,
+   allocation or invalid argument), return false and leave out untouched. */
+bool hll_compare(const hll *a, const hll *b, hll_comparison *out);
+
 /* Canonical versioned image, independent of host byte order and storage mode.
    Pass exactly hll_size(s) bytes to save. Load copies and validates the image. */
 #define HLL_MAX_SIZE (17u + 65536u)
@@ -24,4 +39,7 @@ size_t hll_size(const hll *s);
 bool hll_save(const hll *s, void *image, size_t len);
 hll *hll_load(const void *image, size_t len);
 
+#ifdef __cplusplus
+}
+#endif
 #endif

@@ -7,8 +7,8 @@ HyperLogLog sketch. **Merge sites** lets you change the overlap between
 two simulated audiences and watch the registers combine.
 
 The browser accepts up to 4 MiB of UTF-8 to limit memory for the exact count.
-Files split at LF, preserving CR. Editing or pasting in a browser text box
-normalizes line endings. For larger files use the streaming CLI.
+The browser normalizes CRLF, CR and LF to one line break. The CLI retains
+CR for bytewise compatibility with sort. For larger files use the streaming CLI.
 
 ## Count lines and merge sketches
 
@@ -49,10 +49,29 @@ until the next allocation would cost m bytes or exceed 512 entries. Then the
 sketch switches to one byte per bucket.
 
 For persistence, allocate `hll_size(s)` bytes, pass that buffer and length
-to `hll_save`, and use `hll_load` to create an independent copy. The HLL1
-format always stores all m ranks plus 17 bytes of metadata and checksum.
+to `hll_save`, and use `hll_load` to create an independent copy. The [HLL1
+format](FORMAT.md) always stores all m ranks plus 17 bytes of metadata and checksum.
 The checksum catches accidental damage. Sketches omit raw keys but can
 still reveal information about membership. Treat them as sensitive.
+
+### Intersection and differences
+
+Call `hll_compare(a, b, &result)` with an `hll_comparison result`. The
+function leaves both inputs alone and returns false for incompatible inputs,
+allocation failure or saturation. On success, read `intersection`, `a_only`
+(A minus B) and `b_only` (B minus A). The library estimates the union U
+from a merged copy and clamps U between the larger count and the sum.
+Intersection is A + B − U. The differences are U − B and U − A.
+
+**Small overlaps can disappear in the noise.** Even disjoint sets may
+produce a positive estimate. Check `intersection_uncertain`,
+`a_only_uncertain` and `b_only_uncertain` before using a result. Each
+flag marks a value smaller than twice 1.04/√m times the sum of the counts
+in its subtraction. These correlated estimates make this a rough warning,
+not a confidence interval. Use exact data when a small difference matters.
+
+C++ callers include the same header and link against the C object file.
+See [the example](tests/client.cpp).
 
 ### Why empty buckets matter
 
@@ -93,6 +112,9 @@ The library was slower throughout. It improved error near the old transition
 at p = 12, but the original won at several other sizes. Hashes also changed,
 so these measurements compare complete implementations.
 
+[Apache DataSketches 5.2.0](BENCHMARK.md#apache-datasketches-520) had lower
+RMS error and smaller saved sketches at all five sizes in our comparison.
+
 ## Original four-way comparison
 
 - **Morris** counts events. A counter at level k advances with probability
@@ -118,8 +140,11 @@ and run `./hll_demo`. The demos use seed 1.
 
 Run `bash tests/check.sh` on Linux with GCC, AddressSanitizer, UBSan and
 Node.js 18+ to reproduce the checks and table.
-With Python Playwright and Chromium installed, `python tests/browser.py`
-checks the two new views offline at desktop and mobile sizes.
+For the page suite install Python Playwright 1.62.0 and run
+`python -m playwright install --with-deps chromium firefox webkit`, then
+`python tests/browser.py`. Pass an engine name to run only that engine.
+The suite serves two files from disk, rejects outside requests, and checks
+all views at desktop size and 402×874 with touch.
 
 ### Measured relative error
 

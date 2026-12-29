@@ -730,6 +730,7 @@
             >Drop or choose a file<small>UTF-8 text · up to 4 MiB</small>
           </button>
           <input hidden type="file" id="file" />
+          <small id="fileMessage" role="alert" style="color:#ffbe91"></small>
           <textarea
             id="paste"
             aria-label="Paste lines"
@@ -771,7 +772,7 @@
       <footer>
         Everything stays in this tab. The exact count keeps distinct lines in
         memory. HyperLogLog keeps only register values. Spaces, case and blank
-        lines count.
+        lines count. Windows (CRLF) and Unix (LF) line endings count alike.
       </footer>
     </div>
     <div data-view="merge" hidden>
@@ -986,10 +987,16 @@
         fmt(stream.events) + " / " + fmt(total) + " events";
       $("#bar").style.width = (100 * stream.events) / total + "%";
       $("#seed").textContent = seed;
-      $("#play").innerHTML = frame
+      const playLabel = frame
         ? "Ⅱ　Pause"
         : '<svg viewBox="0 0 24 24"><path d="M5 3L21 12L5 21Z"/></svg>' +
           (stream.events === total ? "Replay" : "Resume");
+      // Keep the click target stable while the registers animate.
+      const play = $("#play");
+      if (play.dataset.label !== playLabel) {
+        play.dataset.label = playLabel;
+        play.innerHTML = playLabel;
+      }
       stream.estimates().forEach((value, i) => {
         const card = cards[i],
           exact = i ? seen : stream.events;
@@ -1063,6 +1070,7 @@
     }
 
     let local = new Sketch(),
+      fileRequest = 0,
       revision = 0;
     function activity() {
       const { ctx, w, h } = canvas($("#activity"));
@@ -1119,22 +1127,27 @@
     }
     async function readFile(file) {
       if (!file) return;
-      const id = ++revision;
-      $("#paste").value = "";
-      if (file.size > limit) return clearResults("File exceeds 4 MiB");
-      clearResults("Reading…");
+      const request = ++fileRequest;
+      const message = $("#fileMessage");
+      if (file.size > limit) {
+        message.textContent = "File exceeds 4 MiB";
+        return;
+      }
+      message.textContent = "Reading…";
+      let text;
       try {
         const bytes = await file.arrayBuffer();
-        if (id !== revision) return;
-        const text = new TextDecoder("utf-8", {
+        if (request !== fileRequest) return;
+        text = new TextDecoder("utf-8", {
           fatal: true,
           ignoreBOM: true,
         }).decode(bytes);
-        $("#paste").value = text;
-        await countText(text, id);
       } catch {
-        if (id === revision) clearResults("Could not read UTF-8 text");
+        if (request === fileRequest) message.textContent = "Could not read UTF-8 text";
+        return;
       }
+      // Count exactly what the textarea displays, including its LF normalization.
+      replaceText(text);
     }
     $("#choose").onclick = () => $("#file").click();
     $("#file").onchange = (e) => {
@@ -1153,11 +1166,17 @@
       else if (e.dataTransfer.getData("text/plain"))
         replaceText(e.dataTransfer.getData("text/plain"));
     };
+    function cancelFile() {
+      ++fileRequest;
+      $("#fileMessage").textContent = "";
+    }
     function replaceText(value) {
+      cancelFile();
       $("#paste").value = value;
       countText($("#paste").value, ++revision);
     }
     $("#paste").oninput = () => {
+      cancelFile();
       const id = ++revision;
       setTimeout(() => {
         if (id === revision) countText($("#paste").value, id);
