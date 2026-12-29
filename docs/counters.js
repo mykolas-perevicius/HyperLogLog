@@ -72,4 +72,64 @@ class Counters {
   }
 }
 
-if (typeof module !== "undefined") module.exports = { Counters, rank32 };
+// The two data views mirror hll.c with p=12 and seed zero.
+class Sketch {
+  constructor() {
+    this.regs = new Uint8Array(4096);
+  }
+
+  add(bytes) {
+    let h = 14695981039346656037n;
+    for (const b of bytes)
+      h = BigInt.asUintN(64, (h ^ BigInt(b)) * 1099511628211n);
+    h = BigInt.asUintN(64, (h ^ (h >> 30n)) * 0xbf58476d1ce4e5b9n);
+    h = BigInt.asUintN(64, (h ^ (h >> 27n)) * 0x94d049bb133111ebn);
+    h ^= h >> 31n;
+    const i = Number(h & 4095n);
+    let rest = h >> 12n,
+      rank = 1;
+    while (rank <= 52 && !(rest & 1n)) {
+      rank++;
+      rest >>= 1n;
+    }
+    this.regs[i] = Math.max(this.regs[i], rank);
+  }
+
+  merge(other) {
+    for (let i = 0; i < this.regs.length; i++)
+      this.regs[i] = Math.max(this.regs[i], other.regs[i]);
+  }
+
+  estimate() {
+    const m = this.regs.length,
+      count = new Uint32Array(54);
+    for (const r of this.regs) count[r]++;
+    if (count[0] === m) return 0;
+    let x = 1 - count[53] / m,
+      weight = 1,
+      last,
+      tau = 1 - x;
+    if (!x) tau = 0;
+    else
+      do {
+        last = tau;
+        x = Math.sqrt(x);
+        weight /= 2;
+        tau -= weight * (1 - x) ** 2;
+      } while (last !== tau);
+    let z = (m * tau) / 3;
+    for (let k = 52; k > 0; k--) z = (z + count[k]) / 2;
+    x = count[0] / m;
+    let sigma = x;
+    weight = 1;
+    do {
+      last = sigma;
+      x *= x;
+      sigma += x * weight;
+      weight *= 2;
+    } while (last !== sigma);
+    return (m * m) / (2 * Math.LN2 * (z + m * sigma));
+  }
+}
+if (typeof module !== "undefined")
+  module.exports = { Counters, rank32, Sketch };

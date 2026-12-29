@@ -1,8 +1,99 @@
 # Count Lab
 
-Open [docs/index.html](docs/index.html) locally with `counters.js` beside it.
-No build, dependencies or external requests. Try changing the duplicate share
-while keeping the seed fixed. Replay shows the same stream again.
+Open [the demo](docs/index.html) with `counters.js` beside it. No build,
+dependencies or external requests. **Compare** replays four algorithms.
+**Your text** counts distinct lines locally with both a Set and a 4 KiB
+HyperLogLog sketch. **Merge sites** lets you change the overlap between
+two simulated audiences and watch the registers combine.
+
+The browser accepts up to 4 MiB of UTF-8 to limit memory for the exact count.
+Files split at LF, preserving CR. Editing or pasting in a browser text box
+normalizes line endings. For larger files use the streaming CLI.
+
+## Count lines and merge sketches
+
+Build on Linux with a C11 compiler and POSIX tools.
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra cli.c hll.c -lm -o hll
+printf 'red\nblue\nblue\n' | ./hll count --compare -o a.hll
+printf 'blue\ngreen\n' > colors.txt
+./hll count -p 12 -o b.hll colors.txt
+./hll merge -o both.hll a.hll b.hll
+./hll merge both.hll
+```
+
+The first output line is the rounded estimate. Omit the input path or use
+`-` for stdin. Each line is a byte string excluding its LF. Spaces, case,
+empty lines and an unterminated final line count. Normal operation keeps the
+sketch and one line buffer. `--compare` also uses temporary files and runs
+`LC_ALL=C sort -u` for the exact result and signed error. Output files
+must be new. Use the same precision and seed for every sketch in a merge.
+The CLI defaults to p = 12 and seed zero.
+
+## Use the library
+
+Compile [hll.c](hll.c) with your program, include [hll.h](hll.h) and link
+with `-lm`. Create a sketch with `hll_create(p, seed)` for p from 6 to 16.
+Pass bytes and length to `hll_add`. Read the unrounded `hll_estimate`.
+`hll_merge(dst, src)` takes the maximum of corresponding registers. A key
+seen by both sides makes the same update twice, so the result equals a
+single pass over the union. Check return values and free sketches with
+`hll_free`. If allocation fails during a merge, the destination may contain
+partial updates. Retry the same merge after addressing the failure.
+
+The hash folds bytes with FNV-1a, mixes in the seed and applies the SplitMix64
+finalizer. The low p bits choose one of m = 2ᵖ buckets. The rest give the
+position of the first one, starting at 1. Sorted 4-byte index/rank pairs grow
+until the next allocation would cost m bytes or exceed 512 entries. Then the
+sketch switches to one byte per bucket.
+
+For persistence, allocate `hll_size(s)` bytes, pass that buffer and length
+to `hll_save`, and use `hll_load` to create an independent copy. The HLL1
+format always stores all m ranks plus 17 bytes of metadata and checksum.
+The checksum catches accidental damage. Sketches omit raw keys but can
+still reveal information about membership. Treat them as sensitive.
+
+### Why empty buckets matter
+
+The library and the two new views use the improved raw estimator from
+Otmar Ertl, [*New cardinality estimation algorithms for HyperLogLog sketches*](https://arxiv.org/abs/1702.01284)
+(2017). Let C[k] count registers at rank k and q = 64 − p. The estimate is
+
+```text
+Z = m σ(C[0]/m) + Σ(k=1..q) C[k] / 2ᵏ + m τ(1 − C[q+1]/m) / 2ᑫ
+estimate = m² / (2 ln(2) Z)
+```
+
+The middle term gives small ranks more weight. Empty registers tell us how
+much of the space has yet to be hit. Sigma uses that fraction to correct
+the low end. Tau corrects the opposite extreme where all q bits were zero
+and we cannot observe a higher rank. Both series stop when the next term
+no longer changes the floating-point sum. This keeps one formula across
+the old switch from linear counting to the harmonic estimate. An empty
+sketch returns zero and a fully saturated one returns infinity.
+
+### Error and speed
+
+[Full benchmark and reproduction steps](BENCHMARK.md) · 32 seeds per row.
+Errors are relative RMS percentages. Rates are millions of integer keys
+hashed and added per CPU second. The original uses a specialized 32-bit
+integer hash. The library reads eight bytes through its general byte API.
+
+| p | Exact keys | Original RMS | Library RMS | Original M/s | Library M/s |
+|--:|--:|--:|--:|--:|--:|
+| 12 | 10,000 | 2.83% | 1.41% | 61.19 | 18.97 |
+| 12 | 100,000 | 1.87% | 2.02% | 66.82 | 27.25 |
+| 8 | 10,000,000 | 6.60% | 4.99% | 70.95 | 29.87 |
+| 10 | 10,000,000 | 3.38% | 3.02% | 71.92 | 29.66 |
+| 12 | 10,000,000 | 2.04% | 1.46% | 77.57 | 33.69 |
+| 14 | 10,000,000 | 0.85% | 0.79% | 69.79 | 28.04 |
+
+The library was slower throughout. It improved error near the old transition
+at p = 12, but the original won at several other sizes. Hashes also changed,
+so these measurements compare complete implementations.
+
+## Original four-way comparison
 
 - **Morris** counts events. A counter at level k advances with probability
   2⁻ᵏ and estimates 2ᵏ − 1. The coin demo uses the same rule in a wider integer.
@@ -19,7 +110,7 @@ covers each sketch independently. Morris always uses one byte. LogLog and
 HyperLogLog use one byte per register. The page draws the first 32 buckets
 and up to 16 levels per bucket.
 
-## Run
+### Run
 
 With Bash, GCC and a C11 toolchain, run `bash run_demos.sh` for all five demos
 and logs, or build one with `gcc -std=c11 -Wall -Wextra hll_demo.c -lm -o hll_demo`
@@ -27,8 +118,10 @@ and run `./hll_demo`. The demos use seed 1.
 
 Run `bash tests/check.sh` on Linux with GCC, AddressSanitizer, UBSan and
 Node.js 18+ to reproduce the checks and table.
+With Python Playwright and Chromium installed, `python tests/browser.py`
+checks the two new views offline at desktop and mobile sizes.
 
-## Measured relative error
+### Measured relative error
 
 Root mean square of (estimate / exact − 1) over seeds 1–512, each with
 32,768 unique integer keys. Morris sees the same number of events in every row.
