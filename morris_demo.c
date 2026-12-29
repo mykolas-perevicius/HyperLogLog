@@ -1,45 +1,18 @@
-/* Morris counter demo – ANSI C89 */
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
-#include <math.h>
+#include "demo.h"
 
-static void morris_inc(unsigned char *c)
+static uint8_t c;
+
+static void add(uint32_t i)
 {
-    double p = ldexp(1.0, -(int)(*c));
-    if ((double)rand() / RAND_MAX < p && *c < 255) ++(*c);
+    if (c < UINT8_MAX) c = (uint8_t)coin_step(c, i, 1);
 }
-static double morris_est(unsigned char c) { return ldexp(1.0, (int)c); }
+
+static double estimate(void)
+{
+    return morris(c);
+}
 
 int main(void)
 {
-    unsigned char C = 0;
-    const unsigned STEP = 100000, TOTAL = 1000000;
-    unsigned i;
-
-    puts("\n=== Morris Counter (Slide 12) ===");
-    printf("Memory used: %lu byte\n", (unsigned long)sizeof(C));
-    puts("Expected relative error: ≈ 78 %");
-
-    srand((unsigned)time(NULL));
-
-    for (i = 1; i <= TOTAL; ++i)
-    {
-        morris_inc(&C);
-        if (i % STEP == 0)
-        {
-            double est = morris_est(C);
-            double rel = fabs(est - (double)i) / i * 100.0;
-            printf("%7u items | byte=%3u | estimate=%-.0f | rel=%.2f %%\n",
-                   i, C, est, rel);
-        }
-    }
-    {
-        double est = morris_est(C);
-        double rel = fabs(est - (double)TOTAL) / TOTAL * 100.0;
-        printf("SUMMARY — final items=%u, estimate=%-.0f, rel=%.2f %%\n",
-               TOTAL, est, rel);
-        puts("TIE-IN  — Still noisy. Next: Flajolet-Martin’s bitmap of rare hashes.");
-    }
-    return 0;
+    return demo("Morris", sizeof(c), 1000000, add, estimate);
 }

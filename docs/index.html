@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Count Lab · Approximate counting</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: dark;
+      --green: #baff75;
+      --line: #303438;
+      --dim: #a6adb6;
+    }
+    body {
+      background: #0c0e11;
+      color: #f5f5f6;
+      font:
+        15px/1.45 system-ui,
+        sans-serif;
+      margin: 0;
+    }
+    main,
+    nav {
+      width: min(1152px, 92%);
+      margin: auto;
+    }
+    nav,
+    button,
+    .row,
+    label,
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    nav,
+    .row,
+    label {
+      justify-content: space-between;
+    }
+    nav {
+      height: 74px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.8px;
+    }
+    svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    .brand svg {
+      width: 31px;
+      height: 32px;
+      color: var(--green);
+      stroke-width: 3.3;
+    }
+    button {
+      font: inherit;
+      font-weight: 600;
+      font-size: 14px;
+      color: inherit;
+      background: #23262b;
+      border: 1px solid #393c41;
+      border-radius: 9px;
+      padding: 0 15px;
+      height: 42px;
+      cursor: pointer;
+      justify-content: center;
+    }
+    button:hover {
+      filter: brightness(1.24);
+    }
+    nav button {
+      background: none;
+      border: none;
+      color: #d3d7dd;
+      padding: 0;
+    }
+    header {
+      position: relative;
+      padding: 40px 0 32px;
+      isolation: isolate;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(32px, 4.2vw, 56px);
+      letter-spacing: -0.055em;
+      line-height: 1.2;
+      font-weight: 650;
+    }
+    p {
+      color: var(--dim);
+      margin-top: 9px;
+      font-size: 16px;
+    }
+    #wave {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 40%;
+      height: 100%;
+      z-index: -1;
+      mask-image: linear-gradient(
+        90deg,
+        transparent,
+        #000 30%,
+        #000 86%,
+        transparent
+      );
+    }
+    section,
+    article,
+    dialog {
+      background: #16191d;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+    section {
+      padding: 24px 26px 20px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5%;
+    }
+    label {
+      font-size: 14px;
+      font-weight: 550;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    output,
+    b,
+    strong,
+    .number {
+      font-variant-numeric: tabular-nums;
+    }
+    output {
+      color: var(--green);
+      font-family: monospace;
+      font-size: 16px;
+    }
+    input {
+      margin: 0;
+      width: 100%;
+      appearance: none;
+      cursor: pointer;
+      height: 20px;
+      background: linear-gradient(
+          to right,
+          var(--green) var(--pos),
+          #393e45 var(--pos)
+        )
+        center/100% 4px no-repeat;
+    }
+    input::-webkit-slider-thumb {
+      appearance: none;
+      background: var(--green);
+      border-radius: 50%;
+      width: 15px;
+      height: 15px;
+    }
+    input::-moz-range-thumb {
+      background: var(--green);
+      border: none;
+    }
+    .transport {
+      border-top: 1px solid var(--line);
+      margin-top: 19px;
+      padding-top: 20px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    #play {
+      background: var(--green);
+      color: #10150e;
+      width: 125px;
+      border: none;
+    }
+    #play svg {
+      fill: currentColor;
+      stroke: none;
+    }
+    #progress {
+      flex: 1;
+      margin-left: 18px;
+      color: var(--dim);
+      font-size: 13px;
+    }
+    #progress b {
+      color: #eee;
+      font-weight: 550;
+    }
+    .track {
+      margin-top: 8px;
+      height: 5px;
+      background: #383e43;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    #bar {
+      height: 100%;
+      background: var(--green);
+    }
+    h2 {
+      font-size: 21px;
+      letter-spacing: -0.6px;
+      font-weight: 600;
+    }
+    .heading {
+      margin: 32px 0 16px;
+    }
+    small {
+      color: var(--dim);
+      font-size: 13px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    article {
+      padding: 20px;
+      background: linear-gradient(
+        160deg,
+        color-mix(in srgb, var(--ink) 6%, #16191d),
+        #16191d 50%
+      );
+    }
+    h3 {
+      font-size: 18px;
+      font-weight: 620;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    h3:before {
+      content: "";
+      background: var(--ink);
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+    .kind {
+      color: var(--dim);
+      font-size: 13px;
+      margin: 3px 0 20px;
+    }
+    .number {
+      display: block;
+      line-height: 1.17;
+      font-size: clamp(29px, 3.1vw, 42px);
+      letter-spacing: -0.045em;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    canvas.chart {
+      display: block;
+      width: 100%;
+      height: 92px;
+      margin: 19px 0 8px;
+    }
+    dl {
+      margin: 15px 0 0;
+      border-top: 1px solid var(--line);
+      padding-top: 8px;
+      font-size: 14px;
+    }
+    dt {
+      color: var(--dim);
+    }
+    dd {
+      margin: 0;
+      font-weight: 550;
+      font-variant-numeric: tabular-nums;
+    }
+    dl .row {
+      margin-top: 7px;
+    }
+    footer {
+      display: flex;
+      gap: 10px;
+      color: var(--dim);
+      margin: 22px 0 34px;
+      font-size: 14px;
+    }
+    footer svg {
+      flex: none;
+      color: var(--green);
+      margin-top: 1px;
+    }
+    dialog {
+      max-width: min(92%, 540px);
+      padding: 26px;
+      color: white;
+    }
+    dialog::backdrop {
+      background: #000a;
+    }
+    dialog p {
+      font-size: 15px;
+      margin-top: 18px;
+    }
+    dialog b {
+      color: white;
+    }
+    @media (max-width: 1100px) {
+      header p {
+        max-width: 63%;
+      }
+    }
+    @media (max-width: 920px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      #wave {
+        width: 33%;
+      }
+      header p {
+        max-width: 68%;
+      }
+    }
+    @media (max-width: 660px) {
+      nav {
+        height: 57px;
+      }
+      .brand {
+        font-size: 18px;
+      }
+      header {
+        padding: 22px 0;
+      }
+      #wave {
+        display: none;
+      }
+      header p {
+        max-width: none;
+        font-size: 14px;
+      }
+      h1 {
+        font-size: clamp(25px, 7.7vw, 34px);
+      }
+      .controls {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      label {
+        gap: 3px;
+        font-size: 13px;
+      }
+      output {
+        font-size: 14px;
+      }
+      section {
+        padding: 15px;
+      }
+      .transport {
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 11px;
+        padding-top: 14px;
+      }
+      .transport button {
+        flex: 1;
+        padding: 0 6px;
+        font-size: 13px;
+      }
+      #progress {
+        margin: 0;
+        flex-basis: 100%;
+        font-size: 12px;
+      }
+      .heading {
+        margin: 22px 0 12px;
+      }
+      .heading small {
+        display: none;
+      }
+      h2 {
+        font-size: 18px;
+      }
+      .grid {
+        gap: 10px;
+      }
+      article {
+        padding: 12px;
+        border-radius: 12px;
+      }
+      h3 {
+        font-size: clamp(12px, 3.65vw, 17px);
+        gap: 5px;
+      }
+      h3:before {
+        width: 7px;
+        height: 7px;
+      }
+      .kind,
+      small {
+        font-size: 11px;
+      }
+      .kind {
+        margin-bottom: 11px;
+      }
+      .number {
+        font-size: clamp(22px, 6.7vw, 32px);
+      }
+      canvas.chart {
+        height: 65px;
+        margin: 12px 0 4px;
+      }
+      dl {
+        font-size: 12px;
+        margin-top: 9px;
+        padding-top: 2px;
+      }
+      dl .row {
+        gap: 2px;
+      }
+    }
+  </style>
+  <nav>
+    <div class="brand">
+      <svg viewBox="0 0 28 28">
+        <path d="M3 23V16 M10 23V5 M17 23V12 M24 23V8" /></svg
+      >Count Lab
+    </div>
+    <button onclick="document.querySelector('dialog').showModal()">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20" /></svg
+      >How it works
+    </button>
+  </nav>
+  <main>
+    <header>
+      <canvas id="wave" aria-hidden="true"></canvas>
+      <h1>Approximate counting</h1>
+      <p>
+        Four algorithms, one stream. See how much you can count with a few
+        bytes.
+      </p>
+    </header>
+    <section aria-label="Stream controls">
+      <div class="controls">
+        <label
+          >Distinct items<output></output
+          ><input type="range" min="1" max="100000" value="10000"
+        /></label>
+        <label
+          >Duplicates<output></output
+          ><input type="range" min="0" max="90" step="5" value="50"
+        /></label>
+        <label
+          >Memory budget<output></output
+          ><input type="range" min="6" max="10" value="8"
+        /></label>
+      </div>
+      <div class="transport">
+        <button id="play"></button>
+        <button id="shuffle">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M3 6H6C11 6 13 18 18 18H21M18 15L21 18L18 21M3 18H6Q8 18 10 15M14 9Q16 6 18 6H21M18 3L21 6L18 9"
+            /></svg
+          >New seed
+        </button>
+        <div id="progress">
+          <div class="row"><span>Stream progress</span><b></b></div>
+          <div class="track"><div id="bar"></div></div>
+        </div>
+      </div>
+    </section>
+    <div class="row heading">
+      <h2>Live comparison</h2>
+      <small>Seed <span id="seed"></span></small>
+    </div>
+    <div class="grid"></div>
+    <footer>
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11V16M12 7V7.5" /></svg
+      >Morris counts every event, including duplicates. The other three count
+      distinct items only.
+    </footer>
+  </main>
+  <dialog aria-labelledby="guide">
+    <div class="row">
+      <h2 id="guide">How it works</h2>
+      <form method="dialog"><button>Close</button></form>
+    </div>
+    <p>
+      Try increasing duplicates. The stream repeats earlier items to reach the
+      selected share of repeats, rounded to whole events. Replay keeps the same
+      seed. New seed changes the hash and coin flips.
+    </p>
+    <p>
+      <b>Morris</b> flips a virtual coin for each event. At level k it needs k
+      heads in a row to advance. Each lit block is one level. The estimate is 2ᵏ
+      − 1.
+    </p>
+    <p>
+      <b>Flajolet–Martin</b> sorts hashes into bitmaps. A column lights up at
+      the position of the first one bit, counting from the bottom. The first gap
+      in each column helps estimate the total.
+    </p>
+    <p>
+      <b>LogLog and HyperLogLog</b> keep the highest position seen in each
+      bucket. They have identical bars. LogLog combines powers of two with a
+      geometric mean. HyperLogLog uses a harmonic mean, so extreme values have
+      less influence.
+    </p>
+    <p>
+      The distinct charts show up to 32 buckets and 16 levels. With sparse data,
+      empty buckets help estimate the count. Memory covers each sketch alone.
+      Error compares the unrounded estimate to the exact count.
+    </p>
+  </dialog>
+  <script src="counters.js"></script>
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const fmt = (n) => Math.round(n).toLocaleString("en-US");
+    const colors = ["#baff75", "#70d8ff", "#ba9aff", "#ffad73"];
+    const names = ["Morris", "Flajolet–Martin", "LogLog", "HyperLogLog"];
+    $(".grid").innerHTML = names
+      .map(
+        (name, i) => `<article style="--ink:${colors[i]}">
+<h3>${name}</h3><div class="kind">${i ? "Distinct items" : "All events"}</div>
+<small>Estimate</small><strong class="number"></strong><canvas class="chart" aria-hidden="true"></canvas><small class="caption"></small>
+<dl>${["True count", "Error", "Memory"].map((label) => `<div class="row"><dt>${label}</dt><dd></dd></div>`).join("")}</dl></article>`,
+      )
+      .join("");
+    const inputs = [...document.querySelectorAll("input")];
+    const cards = [...document.querySelectorAll("article")];
+    let seed = 42,
+      stream,
+      distinct,
+      total,
+      seen,
+      frame,
+      start;
+    function canvas(el) {
+      const w = el.clientWidth,
+        h = el.clientHeight,
+        d = devicePixelRatio;
+      el.width = w * d;
+      el.height = h * d;
+      const ctx = el.getContext("2d");
+      ctx.scale(d, d);
+      return { ctx, w, h };
+    }
+    function wave() {
+      const { ctx, w, h } = canvas($("#wave"));
+      for (let i = 0; i < 90; i++) {
+        for (let j = 0; j < 21; j++) {
+          const x = i / 90,
+            t = j / 20;
+          const y =
+            0.49 +
+            0.19 * Math.sin(10 * x - 2 * t) +
+            0.23 * (t - 0.5) * Math.cos(x * 6);
+          ctx.fillStyle = colors[Math.floor(j / 5.3)];
+          ctx.globalAlpha = 0.45 + 0.5 * Math.sin(Math.PI * x);
+          ctx.beginPath();
+          ctx.arc(w * x, h * y, 1.25, 0, 7);
+          ctx.fill();
+        }
+      }
+    }
+    function chart(card, i) {
+      const { ctx, w, h } = canvas(card.querySelector("canvas"));
+      const cols = i === 1 ? Math.min(32, stream.bits.length) : 32,
+        rows = i ? 16 : 4;
+      for (let x = 0; x < cols; x++)
+        for (let y = 0; y < rows; y++) {
+          const on =
+            i === 0
+              ? y === 0 && x < stream.morris[0]
+              : i === 1
+                ? (stream.bits[x] >>> y) & 1
+                : stream.regs[x] > y;
+          ctx.fillStyle = on ? colors[i] : "#2b3036";
+          if (!i && y > 0) continue;
+          ctx.fillRect(
+            (x * w) / cols,
+            i ? h - ((y + 1) * h) / rows : 0,
+            w / cols - 1.6,
+            i ? h / rows - 1.5 : h,
+          );
+        }
+      card.querySelector(".caption").textContent =
+        i === 0
+          ? "Counter level · " + stream.morris[0]
+          : i === 1
+            ? stream.bits.length + " bitmaps"
+            : stream.regs.length + " registers";
+    }
+    function render() {
+      $("#progress b").textContent =
+        fmt(stream.events) + " / " + fmt(total) + " events";
+      $("#bar").style.width = (100 * stream.events) / total + "%";
+      $("#seed").textContent = seed;
+      $("#play").innerHTML = frame
+        ? "Ⅱ　Pause"
+        : '<svg viewBox="0 0 24 24"><path d="M5 3L21 12L5 21Z"/></svg>' +
+          (stream.events === total ? "Replay" : "Resume");
+      stream.estimates().forEach((value, i) => {
+        const card = cards[i],
+          exact = i ? seen : stream.events;
+        card.querySelector("strong").textContent = fmt(value);
+        const [truth, error, memory] = card.querySelectorAll("dd");
+        truth.textContent = fmt(exact);
+        const delta = exact ? (value / exact - 1) * 100 : 0;
+        error.textContent = (delta >= 0.05 ? "+" : "") + delta.toFixed(1) + "%";
+        memory.textContent = (i ? stream.regs.byteLength : 1) + " B";
+        chart(card, i);
+      });
+    }
+    function advance(target) {
+      while (stream.events < target) {
+        const next = Math.ceil(((stream.events + 1) * distinct) / total);
+        stream.add(
+          next > seen ? next : 1 + (hash32(stream.events, seed) % seen),
+        );
+        seen = next;
+      }
+      render();
+    }
+    function reset(finish) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      const [n, duplicates, p] = inputs.map((input) => +input.value);
+      distinct = n;
+      total = Math.round((n * 100) / (100 - duplicates));
+      seen = 0;
+      stream = new Counters(p, seed);
+      inputs.forEach((input, i) => {
+        input.style.setProperty(
+          "--pos",
+          (100 * (input.value - input.min)) / (input.max - input.min) + "%",
+        );
+        const text = [fmt(n), duplicates + "%", (1 << p) + " B"][i];
+        input.previousElementSibling.textContent = text;
+        input.setAttribute("aria-valuetext", text);
+      });
+      advance(finish ? total : 0);
+    }
+    function tick(now) {
+      const target = Math.min(
+        total,
+        Math.max(stream.events, Math.floor((total * (now - start)) / 8000)),
+      );
+      frame = target < total ? requestAnimationFrame(tick) : 0;
+      advance(target);
+    }
+    $("#play").onclick = () => {
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        render();
+        return;
+      }
+      if (stream.events === total) reset(false);
+      start = performance.now() - (8000 * stream.events) / total;
+      frame = requestAnimationFrame(tick);
+      render();
+    };
+    $("#shuffle").onclick = () => {
+      seed = 1 + Math.floor(Math.random() * 999999);
+      reset(true);
+    };
+    inputs.forEach((input) => (input.oninput = () => reset(true)));
+    window.onresize = () => {
+      wave();
+      render();
+    };
+    wave();
+    reset(true);
+  </script>
+</html>
