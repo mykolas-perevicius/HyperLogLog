@@ -89,3 +89,40 @@ python -m pip install datasketches==5.2.0
 cc -O2 -std=c11 -shared -fPIC hll.c -lm -o libhll.so
 python tests/compare.py ./libhll.so
 ```
+
+## Overlap and error ranges
+
+`bash tests/check.sh` runs [256 deterministic randomized trials](tests/accuracy.c)
+with two sets per trial, independent trial seeds and p = 12. Set sizes range
+from 40,000 to 89,999. The keys are integer ranges whose lengths and overlap
+are known exactly. For the 512 input sets the relative RMS error was **1.652%**.
+For the 256 unions it was **1.550%**. Both are close to the large-count HLL
+standard error of 1.04 / √4096 = **1.625%**. This formula describes typical
+single-sketch error. It does not apply directly to intersections.
+
+| Shared fraction of smaller set | Raw intersection RMSE, items | RMS estimated standard error, items | Approx. 95% range covered truth | Mean absolute relative error after clipping |
+| --- | ---: | ---: | ---: | ---: |
+| Up to 1%, nonzero | 1,622.9 | 1,562.1 | 126/128 | 788.7% |
+| 25–75% | 1,110.8 | 1,064.3 | 118/128 | 3.3% |
+
+For each of 64 groups, omit buckets whose index modulo 64 matches the
+group. Recompute A, B and their union on the remaining buckets and scale
+each by 64/63. Let t be the resulting 64 differences A + B − union.
+The estimated variance is 63/64 times the sum of squared deviations of t
+from its mean. This preserves the dependence between estimates. Coverage
+uses the clipped point estimate and unrounded radius of 1.96 standard
+errors. The displayed range rounds outward. Estimates and uncertainty can
+both be wrong, especially with few nonempty registers. The high relative
+error in the first row includes cases with only a handful of shared keys.
+
+### Streaming check
+
+A 1 GiB test file contains 1,048,576 unique eight-digit decimal IDs starting
+at 00000000, each followed by a comma, 1,014 x characters and one line break.
+Both the CLI and the JavaScript parser estimated **1,083,536** (+3.33%) on
+column 1 without a header. This single stream exceeds the typical error.
+The disk-backed Node run sampled about 49 MiB peak resident memory at slice
+boundaries with a 64 MiB V8 old-space limit. This measures the process in
+one environment, not browser memory. Reproduce on an existing test file with
+`node --max-old-space-size=64 tests/large.js FILE`. The Chromium Actions
+test creates the fixture and checks the size and number of browser reads.

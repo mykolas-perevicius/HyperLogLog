@@ -646,6 +646,158 @@
         margin-top: 12px;
       }
     }
+    .tabs {
+      gap: clamp(12px, 4vw, 28px);
+    }
+    .tabs a {
+      white-space: nowrap;
+    }
+    .pick,
+    .options select,
+    .fieldChoice select,
+    .fieldChoice input,
+    .mode select {
+      height: 44px;
+      background: #23262b;
+      border: 1px solid #41464c;
+      border-radius: 9px;
+      width: 100%;
+      padding: 0 9px;
+      font-size: 16px;
+      min-width: 0;
+      appearance: auto;
+    }
+    .split .pick {
+      height: 68px;
+      margin: 12px 0;
+      color: var(--green);
+      background: #1c271f;
+      border: 1px dashed #688957;
+    }
+    .pick svg {
+      flex: none;
+    }
+    .pick span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pick.drag {
+      border-color: var(--green);
+    }
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .options label,
+    .fieldChoice label {
+      display: block;
+      min-width: 0;
+    }
+    .options select,
+    .fieldChoice select {
+      display: block;
+      margin-top: 4px;
+    }
+    .fieldChoice {
+      margin-top: 10px;
+    }
+    .fieldChoice input {
+      margin-top: 6px;
+      cursor: text;
+    }
+    .hint {
+      display: block;
+      margin-top: 6px;
+    }
+    .source + .source {
+      margin-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .go {
+      margin-top: 14px;
+    }
+    .split .run {
+      height: 44px;
+      background: var(--green);
+      color: #142012;
+      flex: none;
+    }
+    .progress {
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+    progress {
+      width: 100%;
+      height: 8px;
+      accent-color: var(--green);
+      margin-top: 10px;
+    }
+    .plot canvas {
+      width: 100%;
+      height: 110px;
+      display: block;
+      margin: 6px 0 16px;
+    }
+    .range {
+      padding: 14px;
+      background: #20252b;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+    .range strong {
+      color: var(--green);
+      font-size: 22px;
+      display: block;
+    }
+    .range p,
+    .report .notice {
+      font-size: 13px;
+      margin-top: 5px;
+    }
+    .range p.caution,
+    .notice {
+      color: #ffc890;
+    }
+    .report .stats strong {
+      font-size: clamp(19px, 2.6vw, 34px);
+      overflow-wrap: anywhere;
+    }
+    .mode {
+      margin-bottom: 14px;
+      max-width: 430px;
+      flex-wrap: nowrap;
+    }
+    .mode select {
+      flex: 1;
+    }
+    #exampleRange {
+      margin-top: 12px;
+    }
+    #rare {
+      margin-top: 10px;
+      color: var(--green);
+    }
+    @media (max-width: 660px) {
+      .tabs {
+        justify-content: space-between;
+        gap: 0;
+        font-size: clamp(12px, 3.35vw, 14px);
+      }
+      .split .pick {
+        height: 49px;
+      }
+      .plot canvas {
+        height: 74px;
+      }
+      .report .stats strong {
+        font-size: clamp(18px, 5.3vw, 26px);
+      }
+      .source label {
+        font-size: 12px;
+      }
+    }
   </style>
   <nav>
     <div class="brand">
@@ -671,7 +823,7 @@
     <div class="tabs" aria-label="Views">
       <a href="#compare">Compare</a>
       <a href="#text">Your text</a>
-      <a href="#merge">Merge sites</a>
+      <a href="#table">Your file</a><a href="#merge">Overlap</a>
     </div>
     <div data-view="compare">
       <section aria-label="Stream controls">
@@ -730,7 +882,7 @@
             >Drop or choose a file<small>UTF-8 text · up to 4 MiB</small>
           </button>
           <input hidden type="file" id="file" />
-          <small id="fileMessage" role="alert" style="color:#ffbe91"></small>
+          <small id="fileMessage" role="alert" style="color: #ffbe91"></small>
           <textarea
             id="paste"
             aria-label="Paste lines"
@@ -775,95 +927,205 @@
         lines count. Windows (CRLF) and Unix (LF) line endings count alike.
       </footer>
     </div>
+    <div data-view="table" id="singleTable" hidden></div>
     <div data-view="merge" hidden>
-      <div class="split">
-        <section>
-          <div class="row">
-            <h2>Visitor overlap</h2>
-            <small>Simulated sites</small>
-          </div>
-          <svg
-            class="venn"
-            viewBox="0 0 400 222"
-            role="img"
-            aria-label="Visitors exclusive to each site and visitors seen by both"
-          >
-            <defs>
-              <pattern
-                id="dots"
-                width="6"
-                height="6"
-                patternUnits="userSpaceOnUse"
-              >
-                <circle cx="3" cy="3" r="1" fill="white" opacity=".2" />
-              </pattern>
-              <circle id="disc" r="105" cy="111" />
-              <clipPath id="lens"><use href="#disc" x="139" /></clipPath>
-            </defs>
-            <use href="#disc" x="139" fill="#193943" stroke="#70d8ff" />
-            <use href="#disc" x="261" fill="#34294b" stroke="#ba9aff" />
-            <circle
-              cx="261"
-              cy="111"
-              r="105"
-              clip-path="url(#lens)"
-              fill="#395039"
-              stroke="#baff75"
-            />
-            <use href="#disc" x="139" fill="url(#dots)" />
-            <use href="#disc" x="261" fill="url(#dots)" />
-            <g text-anchor="middle" font-size="13" font-weight="600">
-              <text x="99" y="102" fill="#70d8ff">A only</text>
-              <text x="200" y="102" fill="#baff75">Both</text>
-              <text x="301" y="102" fill="#ba9aff">B only</text>
-              <g font-size="22" fill="white">
-                <text id="onlyA" x="99" y="130" />
-                <text id="shared" x="200" y="130" />
-                <text id="onlyB" x="301" y="130" />
+      <label class="mode"
+        >Compare<select id="sourceMode">
+          <option value="example">Live example</option>
+          <option value="columns">Two columns</option>
+          <option value="files">Two files</option>
+        </select></label
+      >
+      <div id="pairTable" hidden></div>
+      <div id="simulation">
+        <div class="split">
+          <section>
+            <div class="row">
+              <h2>Visitor overlap</h2>
+              <small>Simulated sites</small>
+            </div>
+            <svg
+              class="venn"
+              viewBox="0 0 400 222"
+              role="img"
+              aria-label="Visitors exclusive to each site and visitors seen by both"
+            >
+              <defs>
+                <pattern
+                  id="dots"
+                  width="6"
+                  height="6"
+                  patternUnits="userSpaceOnUse"
+                >
+                  <circle cx="3" cy="3" r="1" fill="white" opacity=".2" />
+                </pattern>
+                <circle id="disc" r="105" cy="111" />
+                <clipPath id="lens"><use href="#disc" x="139" /></clipPath>
+              </defs>
+              <use href="#disc" x="139" fill="#193943" stroke="#70d8ff" />
+              <use href="#disc" x="261" fill="#34294b" stroke="#ba9aff" />
+              <circle
+                cx="261"
+                cy="111"
+                r="105"
+                clip-path="url(#lens)"
+                fill="#395039"
+                stroke="#baff75"
+              />
+              <use href="#disc" x="139" fill="url(#dots)" />
+              <use href="#disc" x="261" fill="url(#dots)" />
+              <g text-anchor="middle" font-size="13" font-weight="600">
+                <text x="99" y="102" fill="#70d8ff">A only</text>
+                <text x="200" y="102" fill="#baff75">Both</text>
+                <text x="301" y="102" fill="#ba9aff">B only</text>
+                <g font-size="22" fill="white">
+                  <text id="onlyA" x="99" y="130" />
+                  <text id="shared" x="200" y="130" />
+                  <text id="onlyB" x="301" y="130" />
+                </g>
               </g>
-            </g>
-          </svg>
-          <label
-            >Shared visitors<output id="percent"></output
-            ><input
-              type="range"
-              id="overlap"
-              min="0"
-              max="100"
-              value="40"
-              step="1"
-          /></label>
-          <p>
-            Each site has 10,000 visitors. Move the slider to change how many
-            visited both.
-          </p>
-        </section>
-        <section>
-          <div class="row">
-            <h2>Merge the registers</h2>
-            <small>First 32 of 4,096</small>
-          </div>
-          <div id="ribbons"></div>
-          <div class="stats">
-            <div>
-              <small>Exact visitors</small><strong id="visitors"></strong>
+            </svg>
+            <label
+              >Shared visitors<output id="percent"></output
+              ><input
+                type="range"
+                id="overlap"
+                min="0"
+                max="100"
+                value="40"
+                step="1"
+            /></label>
+            <p>
+              Each site has 10,000 visitors. Move the slider to change how many
+              visited both.
+            </p>
+            <button id="rare">Try 1% overlap</button>
+          </section>
+          <section>
+            <div class="row">
+              <h2>Merge the registers</h2>
+              <small>First 32 of 4,096</small>
             </div>
-            <div>
-              <small>Merged estimate</small><strong id="merged"></strong>
+            <div id="ribbons"></div>
+            <div class="row summary">
+              <small>Estimated intersection</small><b id="simEstimate"></b>
             </div>
-          </div>
-          <div class="row summary">
-            <small>Estimate error</small><b id="mergeError"></b>
-          </div>
-        </section>
+            <div class="row summary">
+              <small>Exact intersection</small><b id="simTruth"></b>
+            </div>
+            <div class="range" id="exampleRange"></div>
+            <p id="simLesson"></p>
+            <div class="stats">
+              <div>
+                <small>Exact visitors</small><strong id="visitors"></strong>
+              </div>
+              <div>
+                <small>Merged estimate</small><strong id="merged"></strong>
+              </div>
+            </div>
+            <div class="row summary">
+              <small>Estimate error</small><b id="mergeError"></b>
+            </div>
+          </section>
+        </div>
+        <footer>
+          Each site hashes visitor IDs the same way and sends a 4 KiB sketch.
+          Taking the higher value in each pair of registers counts shared
+          visitors once. Sketches omit raw IDs, but they don’t guarantee
+          anonymity.
+        </footer>
       </div>
-      <footer>
-        Each site hashes visitor IDs the same way and sends a 4 KiB sketch.
-        Taking the higher value in each pair of registers counts shared visitors
-        once. Sketches omit raw IDs, but they don’t guarantee anonymity.
-      </footer>
     </div>
   </main>
+  <template id="tableTools">
+    <div class="split">
+      <section>
+        <div class="row">
+          <h2 class="inputTitle"></h2>
+          <button class="plain sampleData">Try sample</button>
+        </div>
+        <div class="sources"></div>
+        <div class="row go">
+          <button class="run">Start counting</button>
+          <small class="progress" role="status">Select a file</small>
+        </div>
+        <progress max="1" value="0" aria-label="File progress"></progress>
+      </section>
+      <section class="report">
+        <div class="row">
+          <h2 class="reportTitle">Distinct values</h2>
+          <small class="badge">4 KiB per sketch</small>
+        </div>
+        <div class="stats">
+          <div>
+            <small class="label1">Exact count</small
+            ><strong class="value1">—</strong>
+          </div>
+          <div>
+            <small class="label2">HyperLogLog</small
+            ><strong class="value2">—</strong>
+          </div>
+        </div>
+        <div class="plot">
+          <small
+            >Distinct values by bytes read ·
+            <span style="color: #70d8ff">Exact</span> /
+            <span style="color: var(--green)">Estimate</span></small
+          >
+          <canvas aria-label="Estimated and exact count history"></canvas>
+        </div>
+        <div class="range" hidden></div>
+        <div class="details"></div>
+        <p class="notice" role="status"></p>
+      </section>
+    </div>
+    <footer>
+      Files stay on your device. Empty and missing fields are skipped. Spaces
+      and case matter. Exact counting stops per column after 100,000 keys, 4 MiB
+      of unique values or a field over 1 MiB. HyperLogLog keeps going.
+    </footer>
+  </template>
+  <template id="sourceTools">
+    <div class="source">
+      <button class="pick">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 16V3M6 9L12 3L18 9M3 15V21H21V15" /></svg
+        ><span>Choose or drop CSV / TSV</span>
+      </button>
+      <input hidden type="file" class="upload" />
+      <div class="options">
+        <label
+          >Delimiter<select class="sep">
+            <option value="0">Auto</option>
+            <option value="44">Comma</option>
+            <option value="9">Tab</option>
+          </select></label
+        >
+        <label
+          >First row<select class="header">
+            <option value="yes">Headers</option>
+            <option value="no">Data</option>
+          </select></label
+        >
+      </div>
+      <div class="fieldChoice">
+        <label
+          ><span>Column</span
+          ><select class="column"></select></label
+        ><input
+          type="number"
+          min="1"
+          step="1"
+          max="4294967295"
+          value="1"
+          hidden
+          aria-label="Column number"
+        />
+      </div>
+      <small class="hint"></small>
+    </div>
+  </template>
+
   <dialog aria-labelledby="guide">
     <div class="row">
       <h2 id="guide">How it works</h2>
@@ -902,8 +1164,20 @@
       numbers change. The bars show how the merged sketch takes the higher rank
       at each position.
     </p>
+    <p>
+      <b>File counts</b> hash nonempty values in one column. Choose the
+      delimiter manually if the preview looks wrong. Quoted line breaks count as
+      part of the value.
+    </p>
+    <p>
+      <b>Intersection ranges</b> use a jackknife. We omit the same group of
+      buckets from both sketches in turn, then measure how much the overlap
+      estimate changes. The approximate 95% range is a guide, especially
+      uncertain with very few values.
+    </p>
   </dialog>
   <script src="counters.js"></script>
+  <script src="tables.js"></script>
   <script>
     const $ = (selector) => document.querySelector(selector);
     const fmt = (n) => Math.round(n).toLocaleString("en-US");
@@ -1143,7 +1417,8 @@
           ignoreBOM: true,
         }).decode(bytes);
       } catch {
-        if (request === fileRequest) message.textContent = "Could not read UTF-8 text";
+        if (request === fileRequest)
+          message.textContent = "Could not read UTF-8 text";
         return;
       }
       // Count exactly what the textarea displays, including its LF normalization.
@@ -1223,6 +1498,21 @@
       union.merge(siteA);
       union.merge(siteB);
       const total = 10000 + unique;
+      const r = intersection(siteA, siteB),
+        truth = 10000 - unique;
+      $("#simEstimate").textContent = fmt(r.value);
+      $("#simTruth").textContent = fmt(truth);
+      rangeReport($("#exampleRange"), r);
+      $("#simLesson").textContent =
+        "Subtract the estimated union from A + B. Here the result is off by " +
+        fmt(Math.abs(r.value - truth)) +
+        " visitors" +
+        (truth ? " (" + errorText(r.value, truth) + ")" : "") +
+        ". " +
+        (r.low === 0
+          ? "The overlap is small compared with the errors in those three counts."
+          : "Try 1% to see the same subtraction amplify small errors.");
+
       $("#visitors").textContent = fmt(total);
       $("#merged").textContent = fmt(union.estimate());
       $("#mergeError").textContent = errorText(union.estimate(), total);
@@ -1238,7 +1528,357 @@
       });
     }
     $("#overlap").oninput = drawMerge;
+    $("#rare").onclick = () => {
+      $("#overlap").value = 1;
+      drawMerge();
+    };
+    function rangeReport(el, r) {
+      el.hidden = false;
+      const label = document.createElement("small");
+      label.textContent = "Approx. 95% range for the intersection";
+      const interval = document.createElement("strong");
+      interval.textContent = fmt(r.low) + " – " + fmt(r.high);
+      const warning = document.createElement("p");
+      warning.className = r.low === 0 ? "caution" : "";
+      warning.textContent =
+        r.low === 0
+          ? "Zero is plausible. Counting error can hide a small overlap."
+          : "This range estimates sampling error. It can miss the true count.";
+      el.replaceChildren(label, interval, warning);
+    }
+
+    function tableView(root, pair) {
+      root.append($("#tableTools").content.cloneNode(true));
+      const find = (selector) => root.querySelector(selector);
+      const run = find(".run"),
+        status = find(".progress"),
+        progress = find("progress");
+      const mode = () => (pair ? $("#sourceMode").value : "single");
+      let revision = 0,
+        running = false,
+        history = [];
+      find(".inputTitle").textContent = pair
+        ? "Choose sets"
+        : "Choose a column";
+      if (pair) {
+        find(".reportTitle").textContent = "Overlap estimates";
+        find(".label1").textContent = "Union";
+        find(".label2").textContent = "Intersection";
+        find(".plot").hidden = true;
+      }
+      function resetJob(message = "Ready") {
+        revision++;
+        running = false;
+        run.textContent = pair ? "Compare sets" : "Start counting";
+        status.textContent = message;
+        progress.value = 0;
+        history = [];
+        find(".value1").textContent = find(".value2").textContent = "—";
+        find(".details").replaceChildren();
+        find(".notice").textContent = "";
+        find(".range").hidden = true;
+        if (!pair) drawPlot();
+      }
+      function makeSource(i) {
+        find(".sources").append($("#sourceTools").content.cloneNode(true));
+        const node = find(".sources").lastElementChild;
+        const get = (selector) => node.querySelector(selector);
+        const pick = get(".pick"),
+          upload = get(".upload"),
+          sep = get(".sep"),
+          header = get(".header");
+        if (pair)
+          pick.querySelector("span").textContent =
+            "Choose or drop file " + (i ? "B" : "A");
+        let file,
+          bytes,
+          token = 0,
+          delimiter;
+        const choices = [get(".fieldChoice")];
+        if (pair && !i) {
+          const extra = choices[0].cloneNode(true);
+          choices.push(extra);
+          get(".hint").before(extra);
+        }
+        for (const [k, box] of choices.entries()) {
+          if (pair)
+            box.querySelector("span").textContent =
+              i || k ? "Column B" : "Column A";
+          const menu = box.querySelector("select"),
+            manual = box.querySelector("input");
+          menu.onchange = () => {
+            manual.hidden = menu.value !== "custom";
+            resetJob();
+          };
+          manual.oninput = () => resetJob();
+        }
+        function preview() {
+          resetJob();
+          if (!bytes) return;
+          const guess = guessSeparator(bytes);
+          sep.options[0].textContent =
+            guess === 9 ? "Auto · Tab" : "Auto · Comma";
+          delimiter = +sep.value || guess;
+          let names = [];
+          try {
+            names = previewColumns(bytes, delimiter);
+            get(".hint").textContent =
+              names.length === 1
+                ? "Only one column found. Check the delimiter."
+                : "";
+          } catch (error) {
+            get(".hint").textContent = error.message;
+          }
+          for (const [k, box] of choices.entries()) {
+            const menu = box.querySelector("select");
+            menu.replaceChildren();
+            names.forEach((name, index) => {
+              const title =
+                header.value === "yes" && name ? name : "Column " + (index + 1);
+              menu.add(
+                new Option(index + 1 + " · " + title, String(index + 1)),
+              );
+            });
+            menu.add(new Option("Enter column number…", "custom"));
+            menu.selectedIndex = k && names.length > 1 ? 1 : 0;
+            box.querySelector("input").hidden = menu.value !== "custom";
+          }
+        }
+        async function choose(next) {
+          if (!next) return;
+          const request = ++token;
+          resetJob("Reading preview…");
+          file = bytes = null;
+          try {
+            const prefix = await next.slice(0, chunkSize).arrayBuffer();
+            if (request !== token) return;
+            file = next;
+            pick.querySelector("span").textContent =
+              (pair ? (i ? "B · " : "A · ") : "") + file.name;
+            bytes = stripBOM(new Uint8Array(prefix));
+            preview();
+          } catch {
+            if (request === token) resetJob("Cannot open file");
+          }
+        }
+        sep.onchange = header.onchange = preview;
+        pick.onclick = () => upload.click();
+        upload.onchange = () => {
+          choose(upload.files[0]);
+          upload.value = "";
+        };
+        pick.ondragover = (e) => {
+          e.preventDefault();
+          pick.classList.add("drag");
+        };
+        pick.ondragleave = () => pick.classList.remove("drag");
+        pick.ondrop = (e) => {
+          e.preventDefault();
+          pick.ondragleave();
+          choose(e.dataTransfer.files[0]);
+        };
+        return {
+          choose,
+          layout() {
+            node.hidden = !!i && mode() !== "files";
+            if (choices[1]) choices[1].hidden = mode() !== "columns";
+          },
+          read(k = 0) {
+            if (!file) throw new Error("Choose a file first.");
+            const box = choices[k],
+              menu = box.querySelector("select");
+            const index = +(menu.value === "custom"
+              ? box.querySelector("input").value
+              : menu.value);
+            if (!Number.isInteger(index) || index < 1 || index > 4294967295)
+              throw new Error("Enter a positive column number.");
+            return {
+              file,
+              delimiter,
+              header: header.value === "yes",
+              counter: new ColumnCount(index),
+            };
+          },
+        };
+      }
+      const left = makeSource(0),
+        right = pair ? makeSource(1) : null;
+      if (pair)
+        $("#sourceMode").onchange = () => {
+          resetJob();
+          root.hidden = mode() === "example";
+          $("#simulation").hidden = !root.hidden;
+          left.layout();
+          right.layout();
+          if (root.hidden) drawMerge();
+        };
+      find(".sampleData").onclick = async () => {
+        const data = Array.from(
+          { length: 12000 },
+          (_, i) => "id-" + (i % 8240) + ",id-" + (8100 + (i % 6900)),
+        ).join("\n");
+        const file = new File(["Current,Previous\n", data], "visits.csv");
+        for (const select of root.querySelectorAll(".options select"))
+          select.selectedIndex = 0;
+        await left.choose(file);
+        if (mode() === "files")
+          await right.choose(
+            new File(
+              [
+                "Visits\n",
+                data
+                  .split("\n")
+                  .map((line) => line.split(",")[1])
+                  .join("\n"),
+              ],
+              "previous.csv",
+            ),
+          );
+      };
+      function drawPlot() {
+        const { ctx, w, h } = canvas(find(".plot canvas"));
+        ctx.strokeStyle = "#303438";
+        for (let j = 0; j <= 4; j++) ctx.strokeRect(0, (j * h) / 4, w, 0.1);
+        const max = Math.max(1, ...history.flatMap((point) => point.slice(1)));
+        for (const k of [1, 2]) {
+          ctx.strokeStyle = colors[k === 1 ? 1 : 0];
+          ctx.lineWidth = k === 1 ? 4 : 2;
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          for (const point of history)
+            if (point[k] != null)
+              ctx.lineTo(point[0] * w, h - 2 - ((h - 5) * point[k]) / max);
+          ctx.stroke();
+        }
+      }
+      function paint(a, b, fraction) {
+        const details = find(".details");
+        details.replaceChildren();
+        function detail(title, value) {
+          const row = document.createElement("div");
+          row.className = "row summary";
+          const label = document.createElement("small"),
+            number = document.createElement("b");
+          label.textContent = title;
+          number.textContent = value;
+          row.append(label, number);
+          details.append(row);
+        }
+        if (pair) {
+          const r = intersection(a.sketch, b.sketch);
+          find(".value1").textContent = fmt(r.u);
+          find(".value2").textContent = fmt(r.value);
+          rangeReport(find(".range"), r);
+          detail("A / B estimates", fmt(r.x) + " / " + fmt(r.y));
+          if (a.exact && b.exact) {
+            const shared = a.shared + b.shared;
+            detail(
+              "Exact union / intersection",
+              fmt(a.exact.size + b.exact.size - shared) + " / " + fmt(shared),
+            );
+            detail(
+              "Intersection absolute error",
+              fmt(Math.abs(r.value - shared)),
+            );
+          }
+        } else {
+          const estimate = a.sketch.estimate();
+          find(".value1").textContent = a.exact ? fmt(a.exact.size) : "Stopped";
+          find(".value2").textContent = fmt(estimate);
+          if (a.exact)
+            detail("Estimate error", errorText(estimate, a.exact.size));
+          history.push([fraction, a.exact?.size ?? null, estimate]);
+          if (history.length > 256)
+            history = history.filter((_, i) => i % 2 === 0);
+          drawPlot();
+        }
+        for (const c of b ? [a, b] : [a]) {
+          const label = b ? (c === a ? "A · " : "B · ") : "";
+          detail(
+            label + "Rows / missing",
+            fmt(c.rows) + " / " + fmt(c.rows - c.accepted),
+          );
+          if (!c.exact) detail(label + "Distinct before stop", fmt(c.lower));
+        }
+        if (!a.exact || (b && !b.exact))
+          find(".notice").textContent =
+            "Exact counting stopped at the memory limit. Estimates continue.";
+      }
+      run.textContent = pair ? "Compare sets" : "Start counting";
+      run.onclick = async () => {
+        if (running) {
+          resetJob("Cancelled");
+          return;
+        }
+        resetJob("Counting…");
+        const job = revision,
+          cancelled = () => job !== revision;
+        try {
+          const a = left.read(),
+            b = pair
+              ? mode() === "files"
+                ? right.read()
+                : left.read(1)
+              : null;
+          if (b) {
+            a.counter.peer = b.counter;
+            b.counter.peer = a.counter;
+          }
+          running = true;
+          run.textContent = "Cancel";
+          const separate = mode() === "files",
+            total = a.file.size + (separate ? b.file.size : 0);
+          let last = 0,
+            sampled = 0;
+          const update = (bytes) => {
+            const now = performance.now();
+            const fraction = bytes / (total || 1);
+            if (now - last < 100 && (pair || fraction - sampled < 1 / 64))
+              return;
+            last = now;
+            sampled = fraction;
+            progress.value = fraction;
+            status.textContent = Math.floor(100 * fraction) + "% read";
+            paint(a.counter, b?.counter, fraction);
+          };
+          await scanTable(
+            a.file,
+            a.delimiter,
+            a.header,
+            b && !separate ? [a.counter, b.counter] : [a.counter],
+            update,
+            cancelled,
+          );
+          if (cancelled()) return;
+          if (separate)
+            await scanTable(
+              b.file,
+              b.delimiter,
+              b.header,
+              [b.counter],
+              (n) => update(a.file.size + n),
+              cancelled,
+            );
+          if (cancelled()) return;
+          paint(a.counter, b?.counter, 1);
+          progress.value = 1;
+          status.textContent = "Complete";
+          running = false;
+          run.textContent = "Run again";
+        } catch (error) {
+          if (!cancelled()) resetJob(error.message);
+        }
+      };
+      return drawPlot;
+    }
+    const repaintTable = tableView($("#singleTable"), false);
+    tableView($("#pairTable"), true);
+
     const views = {
+      table: [
+        "Count a column",
+        "Stream a CSV or TSV file from your device. No upload or file size limit.",
+      ],
       compare: [
         "Approximate counting",
         "Four algorithms, one stream. See how much you can count with a few bytes.",
@@ -1248,8 +1888,8 @@
         "Compare an exact count with HyperLogLog. Your text stays on this device.",
       ],
       merge: [
-        "Two sites, one count",
-        "Combine visitor counts without exchanging lists of visitors.",
+        "How much overlaps?",
+        "The union counts everything once. The intersection counts what both sets share.",
       ],
     };
     function showView() {
@@ -1272,8 +1912,10 @@
     function redraw() {
       wave();
       if (!$('[data-view="text"]').hidden) activity();
-      else if (!$('[data-view="merge"]').hidden) drawMerge();
-      else render();
+      else if (!$("#singleTable").hidden) repaintTable();
+      else if (!$('[data-view="merge"]').hidden) {
+        if (!$("#simulation").hidden) drawMerge();
+      } else render();
     }
     window.onresize = redraw;
     window.onhashchange = showView;

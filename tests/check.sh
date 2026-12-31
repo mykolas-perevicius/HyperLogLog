@@ -31,3 +31,6 @@ cmp union whole
 ./hll count -p 8 -o small </dev/null
 if ./hll merge a small || ./hll merge left || ./hll count -o a left; then exit 1; fi
 node "$repo/tests/sketch.js"
+node "$repo/tests/tables.js"
+"${CC:-gcc}" "${flags[@]}" "$repo/tests/accuracy.c" "$repo/hll.c" -lm -o accuracy
+./accuracy

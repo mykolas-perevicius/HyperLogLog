@@ -83,9 +83,15 @@ bool hll_add(hll *s, const void *key, size_t len)
 {
     const uint8_t *bytes = key;
     if (!s || (!key && len)) return false;
-    uint64_t h = UINT64_C(14695981039346656037);
+    uint64_t h = HLL_FNV_START;
     for (size_t i = 0; i < len; ++i)
-        h = (h ^ bytes[i]) * UINT64_C(1099511628211);
+        h = hll_byte(h, bytes[i]);
+    return hll_add_fnv(s, h);
+}
+
+bool hll_add_fnv(hll *s, uint64_t h)
+{
+    if (!s) return false;
     h ^= s->seed * UINT64_C(0x9e3779b97f4a7c15);
     h = (h ^ (h >> 30)) * UINT64_C(0xbf58476d1ce4e5b9);
     h = (h ^ (h >> 27)) * UINT64_C(0x94d049bb133111eb);
@@ -144,6 +150,14 @@ static double tau(double x)
     return z / 3;
 }
 
+static double histogram(const unsigned *count, unsigned m, unsigned q)
+{
+    double z = m * tau(1 - (double)count[q + 1] / m);
+    for (unsigned k = q; k; --k) z = (z + count[k]) * 0.5;
+    z += m * sigma((double)count[0] / m);
+    return z == 0 ? INFINITY : (double)m * m / (2 * log(2.) * z);
+}
+
 double hll_estimate(const hll *s)
 {
     unsigned count[61] = {0}, m = 1u << s->p, q = 64 - s->p;
@@ -153,10 +167,46 @@ double hll_estimate(const hll *s)
         count[0] = m - s->used;
         for (unsigned i = 0; i < s->used; ++i) ++count[(uint8_t)s->pairs[i]];
     }
-    double z = m * tau(1 - (double)count[q + 1] / m);
-    for (unsigned k = q; k; --k) z = (z + count[k]) * 0.5;
-    z += m * sigma((double)count[0] / m);
-    return z == 0 ? INFINITY : (double)m * m / (2 * log(2.) * z);
+    return histogram(count, m, q);
+}
+
+/* Delete the same bucket group from each sketch, preserving covariance.
+   Scale each remaining histogram back to the original bucket count. */
+static void leave_out(const hll *s, double values[64], int sign)
+{
+    unsigned count[64][61] = {{0}}, total[61] = {0};
+    unsigned m = 1u << s->p, n = m - m/64;
+    for (unsigned g = 0; g < 64; ++g) count[g][0] = m/64;
+    for (unsigned i = 0; i < (s->dense ? m : s->used); ++i) {
+        unsigned j = s->dense ? i : s->pairs[i] >> 8;
+        unsigned r = s->dense ? s->dense[i] : (uint8_t)s->pairs[i];
+        --count[j % 64][0];
+        ++count[j % 64][r];
+    }
+    for (unsigned g = 0; g < 64; ++g)
+        for (unsigned k = 0; k <= 65 - s->p; ++k) total[k] += count[g][k];
+    for (unsigned g = 0; g < 64; ++g) {
+        for (unsigned k = 0; k <= 65 - s->p; ++k) count[g][k] = total[k] - count[g][k];
+        values[g] += sign * histogram(count[g], n, 64 - s->p) * m / n;
+    }
+}
+
+double hll_intersection_se(const hll *a, const hll *b)
+{
+    if (!a || !b || a->seed != b->seed || a->p != b->p) return NAN;
+    hll *both = hll_create(a->p, a->seed);
+    if (!both || !hll_merge(both, a) || !hll_merge(both, b)) {
+        hll_free(both);
+        return NAN;
+    }
+    double values[64] = {0}, mean = 0, ss = 0;
+    leave_out(a, values, 1);
+    leave_out(b, values, 1);
+    leave_out(both, values, -1);
+    hll_free(both);
+    for (unsigned i = 0; i < 64; ++i) mean += values[i] / 64;
+    for (unsigned i = 0; i < 64; ++i) ss += (values[i] - mean) * (values[i] - mean);
+    return sqrt(ss * 63 / 64);
 }
 
 bool hll_compare(const hll *a, const hll *b, hll_comparison *out)

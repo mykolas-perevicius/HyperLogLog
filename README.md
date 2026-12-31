@@ -1,35 +1,72 @@
 # Count Lab
 
-Open [the demo](docs/index.html) with `counters.js` beside it. No build,
-dependencies or external requests. **Compare** replays four algorithms.
-**Your text** counts distinct lines locally with both a Set and a 4 KiB
-HyperLogLog sketch. **Merge sites** lets you change the overlap between
-two simulated audiences and watch the registers combine.
+Open [the demo](docs/index.html) with `counters.js` and `tables.js` beside it.
+No build, external requests or third-party runtime code.
 
-The browser accepts up to 4 MiB of UTF-8 to limit memory for the exact count.
-The browser normalizes CRLF, CR and LF to one line break. The CLI retains
-CR for bytewise compatibility with sort. For larger files use the streaming CLI.
+- **Compare** replays the same stream through four counters.
+- **Your text** accepts pasted lines or a UTF-8 file up to 4 MiB.
+- **Your file** streams a local CSV or TSV in 64 KiB slices. Select a column
+  and watch the exact and estimated counts as the file loads.
+- **Overlap** compares two columns in one file or a column from each of two
+  files. Try 1% in the live example to see how the error can exceed the overlap.
 
-## Count lines and merge sketches
+### What counts as a value?
+
+Columns start at 1. By default the first record supplies headers. Choose
+**Data** or pass `--no-header` to include it. The delimiter guess counts
+unquoted commas and tabs in the first record, looking at most 64 KiB ahead.
+Ties favor comma. Override the guess if the preview looks wrong. The page
+lists up to 128 columns and accepts a column number beyond the preview.
+
+Both parsers accept UTF-8, remove a leading file BOM in table mode, and
+normalize CRLF, CR and LF to LF, including within quoted fields. Enclose
+a field in double quotes to include a delimiter or line break. Double a
+quote inside a quoted field. Other characters after a closing quote cause
+an error. Empty fields (including quoted empty strings) and missing columns
+in short rows are skipped. Spaces, case and literal strings such as NULL
+are significant. Invalid UTF-8 and malformed quoting fail the table scan.
+
+There is no file-size cap in table mode. The page keeps exact values per
+column until the next insertion would exceed 100,000 distinct strings or
+4 MiB of unique UTF-8 bytes. A selected field longer than 1 MiB also stops
+that exact count. The page releases the set, labels the last exact count
+as partial, and continues hashing. These are payload limits, not limits on
+total browser RAM. A single large field is hashed incrementally. The
+running chart samples counts by input bytes. System and browser limits
+still apply.
+
+## CLI
 
 Build on Linux with a C11 compiler and POSIX tools.
 
 ```sh
 cc -std=c11 -O3 -Wall -Wextra cli.c hll.c -lm -o hll
+./hll --help
+./hll count --column 2 --compare visits.csv
+./hll count --column 1 --delimiter tab --no-header < ids.tsv
+./hll overlap --column 2 --column-b 3 visits.csv
+./hll overlap --column 1 --column-b 2 - previous.tsv < current.csv
+./hll overlap a.txt b.txt
 printf 'red\nblue\nblue\n' | ./hll count --compare -o a.hll
-printf 'blue\ngreen\n' > colors.txt
-./hll count -p 12 -o b.hll colors.txt
+printf 'blue\ngreen\n' | ./hll count -o b.hll
+./hll overlap --sketches a.hll b.hll
 ./hll merge -o both.hll a.hll b.hll
-./hll merge both.hll
 ```
 
-The first output line is the rounded estimate. Omit the input path or use
-`-` for stdin. Each line is a byte string excluding its LF. Spaces, case,
-empty lines and an unterminated final line count. Normal operation keeps the
-sketch and one line buffer. `--compare` also uses temporary files and runs
-`LC_ALL=C sort -u` for the exact result and signed error. Output files
-must be new. Use the same precision and seed for every sketch in a merge.
-The CLI defaults to p = 12 and seed zero.
+Use `-` for stdin once. One input with two column numbers scans both in
+one pass. Two inputs use the same column number unless `--column-b` is
+given. Each file gets its own delimiter guess. Use `--delimiter comma` or
+`--delimiter tab` and optionally `--delimiter-b` to override. The header
+setting applies to both files. Without a column, each line is a key including
+empty lines and an unterminated last line. Unlike table mode, plain line
+mode keeps BOM bytes. CR and CRLF now match the browser's LF normalization.
+
+The CLI and page use p = 12 and seed zero by default. Output files must
+be new. With overlap, `-o` saves the union. For saved sketches use the same
+precision and seed. Only `count --compare` spools keys to temporary files
+and runs `LC_ALL=C sort -u` for an exact result. Table keys are hex encoded
+for sorting so embedded line breaks stay inside one record. Exit status is
+0 for success, 1 for input or system errors and 2 for invalid usage.
 
 ## Use the library
 
@@ -70,12 +107,21 @@ flag marks a value smaller than twice 1.04/√m times the sum of the counts
 in its subtraction. These correlated estimates make this a rough warning,
 not a confidence interval. Use exact data when a small difference matters.
 
+For a numerical range, `hll_intersection_se(a, b)` estimates the standard
+error of A + B − U. The page and CLI show the nonnegative intersection
+estimate plus or minus 1.96 times this error, clipped at zero and rounded
+outward. The 64-group jackknife removes matching buckets from all three
+estimates together to capture their correlation. The normal approximation
+is rough, especially for tiny sets and near zero. A positive estimate with
+a lower endpoint of zero is weak evidence of overlap. See the
+[measured coverage](BENCHMARK.md#overlap-and-error-ranges).
+
 C++ callers include the same header and link against the C object file.
 See [the example](tests/client.cpp).
 
 ### Why empty buckets matter
 
-The library and the two new views use the improved raw estimator from
+The library and the data views use the improved raw estimator from
 Otmar Ertl, [*New cardinality estimation algorithms for HyperLogLog sketches*](https://arxiv.org/abs/1702.01284)
 (2017). Let C[k] count registers at rank k and q = 64 − p. The estimate is
 
@@ -143,7 +189,7 @@ Node.js 18+ to reproduce the checks and table.
 For the page suite install Python Playwright 1.62.0 and run
 `python -m playwright install --with-deps chromium firefox webkit`, then
 `python tests/browser.py`. Pass an engine name to run only that engine.
-The suite serves two files from disk, rejects outside requests, and checks
+The suite serves three files from disk, rejects outside requests, and checks
 all views at desktop size and 402×874 with touch.
 
 ### Measured relative error

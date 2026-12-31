@@ -82,6 +82,10 @@ class Sketch {
     let h = 14695981039346656037n;
     for (const b of bytes)
       h = BigInt.asUintN(64, (h ^ BigInt(b)) * 1099511628211n);
+    this.addFNV(h);
+  }
+
+  addFNV(h) {
     h = BigInt.asUintN(64, (h ^ (h >> 30n)) * 0xbf58476d1ce4e5b9n);
     h = BigInt.asUintN(64, (h ^ (h >> 27n)) * 0x94d049bb133111ebn);
     h ^= h >> 31n;
@@ -104,6 +108,10 @@ class Sketch {
     const m = this.regs.length,
       count = new Uint32Array(54);
     for (const r of this.regs) count[r]++;
+    return Sketch.histogram(count, m);
+  }
+
+  static histogram(count, m) {
     if (count[0] === m) return 0;
     let x = 1 - count[53] / m,
       weight = 1,
