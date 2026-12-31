@@ -1,0 +1,1925 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Count Lab · Approximate counting</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: dark;
+      --green: #baff75;
+      --line: #303438;
+      --dim: #a6adb6;
+    }
+    body {
+      background: #0c0e11;
+      color: #f5f5f6;
+      font:
+        15px/1.45 system-ui,
+        sans-serif;
+      margin: 0;
+    }
+    main,
+    nav {
+      width: min(1152px, 92%);
+      margin: auto;
+    }
+    nav,
+    button,
+    .row,
+    label,
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    nav,
+    .row,
+    label {
+      justify-content: space-between;
+    }
+    nav {
+      height: 74px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.8px;
+    }
+    svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    .brand svg {
+      width: 31px;
+      height: 32px;
+      color: var(--green);
+      stroke-width: 3.3;
+    }
+    button {
+      font: inherit;
+      font-weight: 600;
+      font-size: 14px;
+      color: inherit;
+      background: #23262b;
+      border: 1px solid #393c41;
+      border-radius: 9px;
+      padding: 0 15px;
+      height: 42px;
+      cursor: pointer;
+      justify-content: center;
+    }
+    button:hover {
+      filter: brightness(1.24);
+    }
+    nav button {
+      background: none;
+      border: none;
+      color: #d3d7dd;
+      padding: 0;
+    }
+    header {
+      position: relative;
+      padding: 40px 0 32px;
+      isolation: isolate;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(32px, 4.2vw, 56px);
+      letter-spacing: -0.055em;
+      line-height: 1.2;
+      font-weight: 650;
+    }
+    p {
+      color: var(--dim);
+      margin-top: 9px;
+      font-size: 16px;
+    }
+    #wave {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 40%;
+      height: 100%;
+      z-index: -1;
+      mask-image: linear-gradient(
+        90deg,
+        transparent,
+        #000 30%,
+        #000 86%,
+        transparent
+      );
+    }
+    section,
+    article,
+    dialog {
+      background: #16191d;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+    section {
+      padding: 24px 26px 20px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5%;
+    }
+    label {
+      font-size: 14px;
+      font-weight: 550;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    output,
+    b,
+    strong,
+    .number {
+      font-variant-numeric: tabular-nums;
+    }
+    output {
+      color: var(--green);
+      font-family: monospace;
+      font-size: 16px;
+    }
+    input {
+      margin: 0;
+      width: 100%;
+      appearance: none;
+      cursor: pointer;
+      height: 20px;
+      background: linear-gradient(
+          to right,
+          var(--green) var(--pos),
+          #393e45 var(--pos)
+        )
+        center/100% 4px no-repeat;
+    }
+    input::-webkit-slider-thumb {
+      appearance: none;
+      background: var(--green);
+      border-radius: 50%;
+      width: 15px;
+      height: 15px;
+    }
+    input::-moz-range-thumb {
+      background: var(--green);
+      border: none;
+    }
+    .transport {
+      border-top: 1px solid var(--line);
+      margin-top: 19px;
+      padding-top: 20px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    #play {
+      background: var(--green);
+      color: #10150e;
+      width: 125px;
+      border: none;
+    }
+    #play svg {
+      fill: currentColor;
+      stroke: none;
+    }
+    #progress {
+      flex: 1;
+      margin-left: 18px;
+      color: var(--dim);
+      font-size: 13px;
+    }
+    #progress b {
+      color: #eee;
+      font-weight: 550;
+    }
+    .track {
+      margin-top: 8px;
+      height: 5px;
+      background: #383e43;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    #bar {
+      height: 100%;
+      background: var(--green);
+    }
+    h2 {
+      font-size: 21px;
+      letter-spacing: -0.6px;
+      font-weight: 600;
+    }
+    .heading {
+      margin: 32px 0 16px;
+    }
+    small {
+      color: var(--dim);
+      font-size: 13px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    article {
+      padding: 20px;
+      background: linear-gradient(
+        160deg,
+        color-mix(in srgb, var(--ink) 6%, #16191d),
+        #16191d 50%
+      );
+    }
+    h3 {
+      font-size: 18px;
+      font-weight: 620;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    h3:before {
+      content: "";
+      background: var(--ink);
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+    .kind {
+      color: var(--dim);
+      font-size: 13px;
+      margin: 3px 0 20px;
+    }
+    .number {
+      display: block;
+      line-height: 1.17;
+      font-size: clamp(29px, 3.1vw, 42px);
+      letter-spacing: -0.045em;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    canvas.chart {
+      display: block;
+      width: 100%;
+      height: 92px;
+      margin: 19px 0 8px;
+    }
+    dl {
+      margin: 15px 0 0;
+      border-top: 1px solid var(--line);
+      padding-top: 8px;
+      font-size: 14px;
+    }
+    dt {
+      color: var(--dim);
+    }
+    dd {
+      margin: 0;
+      font-weight: 550;
+      font-variant-numeric: tabular-nums;
+    }
+    dl .row {
+      margin-top: 7px;
+    }
+    footer {
+      display: flex;
+      gap: 10px;
+      color: var(--dim);
+      margin: 22px 0 34px;
+      font-size: 14px;
+    }
+    footer svg {
+      flex: none;
+      color: var(--green);
+      margin-top: 1px;
+    }
+    dialog {
+      max-width: min(92%, 540px);
+      padding: 26px;
+      color: white;
+    }
+    dialog::backdrop {
+      background: #000a;
+    }
+    dialog p {
+      font-size: 15px;
+      margin-top: 18px;
+    }
+    dialog b {
+      color: white;
+    }
+    @media (max-width: 1100px) {
+      header p {
+        max-width: 63%;
+      }
+    }
+    @media (max-width: 920px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      #wave {
+        width: 33%;
+      }
+      header p {
+        max-width: 68%;
+      }
+    }
+    @media (max-width: 660px) {
+      nav {
+        height: 57px;
+      }
+      .brand {
+        font-size: 18px;
+      }
+      header {
+        padding: 22px 0;
+      }
+      #wave {
+        display: none;
+      }
+      header p {
+        max-width: none;
+        font-size: 14px;
+      }
+      h1 {
+        font-size: clamp(25px, 7.7vw, 34px);
+      }
+      .controls {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      label {
+        gap: 3px;
+        font-size: 13px;
+      }
+      output {
+        font-size: 14px;
+      }
+      section {
+        padding: 15px;
+      }
+      .transport {
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 11px;
+        padding-top: 14px;
+      }
+      .transport button {
+        flex: 1;
+        padding: 0 6px;
+        font-size: 13px;
+      }
+      #progress {
+        margin: 0;
+        flex-basis: 100%;
+        font-size: 12px;
+      }
+      .heading {
+        margin: 22px 0 12px;
+      }
+      .heading small {
+        display: none;
+      }
+      h2 {
+        font-size: 18px;
+      }
+      .grid {
+        gap: 10px;
+      }
+      article {
+        padding: 12px;
+        border-radius: 12px;
+      }
+      h3 {
+        font-size: clamp(12px, 3.65vw, 17px);
+        gap: 5px;
+      }
+      h3:before {
+        width: 7px;
+        height: 7px;
+      }
+      .kind,
+      small {
+        font-size: 11px;
+      }
+      .kind {
+        margin-bottom: 11px;
+      }
+      .number {
+        font-size: clamp(22px, 6.7vw, 32px);
+      }
+      canvas.chart {
+        height: 65px;
+        margin: 12px 0 4px;
+      }
+      dl {
+        font-size: 12px;
+        margin-top: 9px;
+        padding-top: 2px;
+      }
+      dl .row {
+        gap: 2px;
+      }
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .tabs {
+      display: flex;
+      gap: 26px;
+      border-bottom: 1px solid var(--line);
+      margin: 0 0 24px;
+    }
+    .tabs a {
+      color: var(--dim);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 9px 2px 14px;
+      border-bottom: 2px solid transparent;
+    }
+    .tabs a:hover {
+      color: white;
+    }
+    .tabs [aria-current] {
+      color: var(--green);
+      border-color: var(--green);
+    }
+    .split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .split section {
+      min-width: 0;
+      padding: 26px;
+    }
+    .split p {
+      font-size: 14px;
+      margin-top: 15px;
+    }
+    .split button {
+      height: 36px;
+      font-size: 13px;
+    }
+    .split .plain {
+      border: 0;
+      background: none;
+      color: var(--dim);
+      padding: 0;
+    }
+    #choose {
+      width: 100%;
+      height: 116px;
+      border: 1px dashed #60795a;
+      background: #1d2820;
+      flex-direction: column;
+      color: var(--green);
+      gap: 4px;
+      margin: 16px 0;
+    }
+    #choose small {
+      font-weight: 400;
+    }
+    #choose svg {
+      height: 23px;
+      width: 23px;
+      margin-bottom: 5px;
+    }
+    #drop.drag {
+      border-color: var(--green);
+    }
+    textarea {
+      resize: vertical;
+      width: 100%;
+      min-height: 90px;
+      height: 155px;
+      background: #0f1215;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 13px;
+      font: 14px/1.5 monospace;
+      margin-bottom: 10px;
+      color: #eef2f4;
+    }
+    .badge {
+      border: 1px solid #42484c;
+      border-radius: 20px;
+      padding: 4px 10px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 24px 0;
+    }
+    .stats > div + div {
+      border-left: 1px solid #393d42;
+      padding-left: 20px;
+    }
+    .stats strong {
+      display: block;
+      font-size: clamp(24px, 3vw, 40px);
+      color: #70d8ff;
+      letter-spacing: -0.04em;
+    }
+    .stats > div + div strong {
+      color: var(--green);
+    }
+    .summary {
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+    }
+    #activity {
+      display: block;
+      width: 100%;
+      height: 125px;
+      margin: 10px 0 16px;
+    }
+    .venn {
+      display: block;
+      width: 100%;
+      height: 245px;
+      margin: 16px auto;
+      stroke: none;
+    }
+    #ribbons {
+      margin-top: 20px;
+    }
+    .ribbon {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      align-items: center;
+      gap: 12px;
+      margin: 10px 0;
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .ribbon canvas {
+      display: block;
+      width: 100%;
+      height: 57px;
+      min-width: 0;
+    }
+    .ribbon:last-child {
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+    }
+    @media (max-width: 760px) {
+      .split {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .split section {
+        padding: 16px;
+      }
+      .tabs {
+        font-size: 14px;
+        gap: 20px;
+        margin-bottom: 16px;
+      }
+      .tabs a {
+        padding: 4px 0 10px;
+      }
+      .stats {
+        margin: 14px 0;
+      }
+      .stats strong {
+        font-size: clamp(20px, 6.4vw, 30px);
+      }
+      .stats > div + div {
+        padding-left: 12px;
+      }
+      #activity {
+        height: 65px;
+        margin: 6px 0 12px;
+      }
+      textarea {
+        height: 86px;
+        min-height: 85px;
+        margin: 0 0 6px;
+      }
+      #choose {
+        height: 79px;
+        margin: 8px 0 12px;
+        gap: 1px;
+      }
+      #choose svg {
+        height: 17px;
+        margin-bottom: 2px;
+      }
+      .summary {
+        padding: 7px 0;
+        font-size: 13px;
+      }
+      .venn {
+        height: 145px;
+        margin: 9px 0;
+      }
+      .split p {
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      .ribbon {
+        grid-template-columns: 83px 1fr;
+        font-size: 12px;
+        margin: 6px 0;
+      }
+      .ribbon canvas {
+        height: 38px;
+      }
+      #ribbons {
+        margin-top: 12px;
+      }
+    }
+    .tabs {
+      gap: clamp(12px, 4vw, 28px);
+    }
+    .tabs a {
+      white-space: nowrap;
+    }
+    .pick,
+    .options select,
+    .fieldChoice select,
+    .fieldChoice input,
+    .mode select {
+      height: 44px;
+      background: #23262b;
+      border: 1px solid #41464c;
+      border-radius: 9px;
+      width: 100%;
+      padding: 0 9px;
+      font-size: 16px;
+      min-width: 0;
+      appearance: auto;
+    }
+    .split .pick {
+      height: 68px;
+      margin: 12px 0;
+      color: var(--green);
+      background: #1c271f;
+      border: 1px dashed #688957;
+    }
+    .pick svg {
+      flex: none;
+    }
+    .pick span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pick.drag {
+      border-color: var(--green);
+    }
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .options label,
+    .fieldChoice label {
+      display: block;
+      min-width: 0;
+    }
+    .options select,
+    .fieldChoice select {
+      display: block;
+      margin-top: 4px;
+    }
+    .fieldChoice {
+      margin-top: 10px;
+    }
+    .fieldChoice input {
+      margin-top: 6px;
+      cursor: text;
+    }
+    .hint {
+      display: block;
+      margin-top: 6px;
+    }
+    .source + .source {
+      margin-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .go {
+      margin-top: 14px;
+    }
+    .split .run {
+      height: 44px;
+      background: var(--green);
+      color: #142012;
+      flex: none;
+    }
+    .progress {
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+    progress {
+      width: 100%;
+      height: 8px;
+      accent-color: var(--green);
+      margin-top: 10px;
+    }
+    .plot canvas {
+      width: 100%;
+      height: 110px;
+      display: block;
+      margin: 6px 0 16px;
+    }
+    .range {
+      padding: 14px;
+      background: #20252b;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+    .range strong {
+      color: var(--green);
+      font-size: 22px;
+      display: block;
+    }
+    .range p,
+    .report .notice {
+      font-size: 13px;
+      margin-top: 5px;
+    }
+    .range p.caution,
+    .notice {
+      color: #ffc890;
+    }
+    .report .stats strong {
+      font-size: clamp(19px, 2.6vw, 34px);
+      overflow-wrap: anywhere;
+    }
+    .mode {
+      margin-bottom: 14px;
+      max-width: 430px;
+      flex-wrap: nowrap;
+    }
+    .mode select {
+      flex: 1;
+    }
+    #exampleRange {
+      margin-top: 12px;
+    }
+    #rare {
+      margin-top: 10px;
+      color: var(--green);
+    }
+    @media (max-width: 660px) {
+      .tabs {
+        justify-content: space-between;
+        gap: 0;
+        font-size: clamp(12px, 3.35vw, 14px);
+      }
+      .split .pick {
+        height: 49px;
+      }
+      .plot canvas {
+        height: 74px;
+      }
+      .report .stats strong {
+        font-size: clamp(18px, 5.3vw, 26px);
+      }
+      .source label {
+        font-size: 12px;
+      }
+    }
+  </style>
+  <nav>
+    <div class="brand">
+      <svg viewBox="0 0 28 28">
+        <path d="M3 23V16 M10 23V5 M17 23V12 M24 23V8" /></svg
+      >Count Lab
+    </div>
+    <button onclick="document.querySelector('dialog').showModal()">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20" /></svg
+      >How it works
+    </button>
+  </nav>
+  <main>
+    <header>
+      <canvas id="wave" aria-hidden="true"></canvas>
+      <h1>Approximate counting</h1>
+      <p>
+        Four algorithms, one stream. See how much you can count with a few
+        bytes.
+      </p>
+    </header>
+    <div class="tabs" aria-label="Views">
+      <a href="#compare">Compare</a>
+      <a href="#text">Your text</a>
+      <a href="#table">Your file</a><a href="#merge">Overlap</a>
+    </div>
+    <div data-view="compare">
+      <section aria-label="Stream controls">
+        <div class="controls">
+          <label
+            >Distinct items<output></output
+            ><input type="range" min="1" max="100000" value="10000"
+          /></label>
+          <label
+            >Duplicates<output></output
+            ><input type="range" min="0" max="90" step="5" value="50"
+          /></label>
+          <label
+            >Memory budget<output></output
+            ><input type="range" min="6" max="10" value="8"
+          /></label>
+        </div>
+        <div class="transport">
+          <button id="play"></button>
+          <button id="shuffle">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M3 6H6C11 6 13 18 18 18H21M18 15L21 18L18 21M3 18H6Q8 18 10 15M14 9Q16 6 18 6H21M18 3L21 6L18 9"
+              /></svg
+            >New seed
+          </button>
+          <div id="progress">
+            <div class="row"><span>Stream progress</span><b></b></div>
+            <div class="track"><div id="bar"></div></div>
+          </div>
+        </div>
+      </section>
+      <div class="row heading">
+        <h2>Live comparison</h2>
+        <small>Seed <span id="seed"></span></small>
+      </div>
+      <div class="grid"></div>
+      <footer>
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11V16M12 7V7.5" /></svg
+        >Morris counts every event, including duplicates. The other three count
+        distinct items only.
+      </footer>
+    </div>
+    <div data-view="text" hidden>
+      <div class="split">
+        <section id="drop">
+          <div class="row">
+            <h2>One item per line</h2>
+            <button class="plain" id="clear">Clear</button>
+          </div>
+          <button id="choose">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 16V3M6 9L12 3L18 9M3 15V21H21V15" /></svg
+            >Drop or choose a file<small>UTF-8 text · up to 4 MiB</small>
+          </button>
+          <input hidden type="file" id="file" />
+          <small id="fileMessage" role="alert" style="color: #ffbe91"></small>
+          <textarea
+            id="paste"
+            aria-label="Paste lines"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder="Or paste lines here…"
+          ></textarea>
+          <div class="row">
+            <small id="status" role="status">Ready for text</small
+            ><button id="example">Try sample</button>
+          </div>
+        </section>
+        <section>
+          <div class="row">
+            <h2>Distinct lines</h2>
+            <small class="badge">4 KiB sketch</small>
+          </div>
+          <div class="stats" aria-live="polite">
+            <div><small>Exact count</small><strong id="truth">0</strong></div>
+            <div><small>HyperLogLog</small><strong id="approx">0</strong></div>
+          </div>
+          <div class="row">
+            <small>Register activity</small><small id="occupied"></small>
+          </div>
+          <canvas
+            id="activity"
+            aria-label="Maximum rank in each group of eight registers"
+          ></canvas>
+          <div class="row summary">
+            <small>Repeated lines</small><b id="repeats">0</b>
+          </div>
+          <div class="row summary">
+            <small>Estimate error</small><b id="error">0%</b>
+          </div>
+        </section>
+      </div>
+      <footer>
+        Everything stays in this tab. The exact count keeps distinct lines in
+        memory. HyperLogLog keeps only register values. Spaces, case and blank
+        lines count. Windows (CRLF) and Unix (LF) line endings count alike.
+      </footer>
+    </div>
+    <div data-view="table" id="singleTable" hidden></div>
+    <div data-view="merge" hidden>
+      <label class="mode"
+        >Compare<select id="sourceMode">
+          <option value="example">Live example</option>
+          <option value="columns">Two columns</option>
+          <option value="files">Two files</option>
+        </select></label
+      >
+      <div id="pairTable" hidden></div>
+      <div id="simulation">
+        <div class="split">
+          <section>
+            <div class="row">
+              <h2>Visitor overlap</h2>
+              <small>Simulated sites</small>
+            </div>
+            <svg
+              class="venn"
+              viewBox="0 0 400 222"
+              role="img"
+              aria-label="Visitors exclusive to each site and visitors seen by both"
+            >
+              <defs>
+                <pattern
+                  id="dots"
+                  width="6"
+                  height="6"
+                  patternUnits="userSpaceOnUse"
+                >
+                  <circle cx="3" cy="3" r="1" fill="white" opacity=".2" />
+                </pattern>
+                <circle id="disc" r="105" cy="111" />
+                <clipPath id="lens"><use href="#disc" x="139" /></clipPath>
+              </defs>
+              <use href="#disc" x="139" fill="#193943" stroke="#70d8ff" />
+              <use href="#disc" x="261" fill="#34294b" stroke="#ba9aff" />
+              <circle
+                cx="261"
+                cy="111"
+                r="105"
+                clip-path="url(#lens)"
+                fill="#395039"
+                stroke="#baff75"
+              />
+              <use href="#disc" x="139" fill="url(#dots)" />
+              <use href="#disc" x="261" fill="url(#dots)" />
+              <g text-anchor="middle" font-size="13" font-weight="600">
+                <text x="99" y="102" fill="#70d8ff">A only</text>
+                <text x="200" y="102" fill="#baff75">Both</text>
+                <text x="301" y="102" fill="#ba9aff">B only</text>
+                <g font-size="22" fill="white">
+                  <text id="onlyA" x="99" y="130" />
+                  <text id="shared" x="200" y="130" />
+                  <text id="onlyB" x="301" y="130" />
+                </g>
+              </g>
+            </svg>
+            <label
+              >Shared visitors<output id="percent"></output
+              ><input
+                type="range"
+                id="overlap"
+                min="0"
+                max="100"
+                value="40"
+                step="1"
+            /></label>
+            <p>
+              Each site has 10,000 visitors. Move the slider to change how many
+              visited both.
+            </p>
+            <button id="rare">Try 1% overlap</button>
+          </section>
+          <section>
+            <div class="row">
+              <h2>Merge the registers</h2>
+              <small>First 32 of 4,096</small>
+            </div>
+            <div id="ribbons"></div>
+            <div class="row summary">
+              <small>Estimated intersection</small><b id="simEstimate"></b>
+            </div>
+            <div class="row summary">
+              <small>Exact intersection</small><b id="simTruth"></b>
+            </div>
+            <div class="range" id="exampleRange"></div>
+            <p id="simLesson"></p>
+            <div class="stats">
+              <div>
+                <small>Exact visitors</small><strong id="visitors"></strong>
+              </div>
+              <div>
+                <small>Merged estimate</small><strong id="merged"></strong>
+              </div>
+            </div>
+            <div class="row summary">
+              <small>Estimate error</small><b id="mergeError"></b>
+            </div>
+          </section>
+        </div>
+        <footer>
+          Each site hashes visitor IDs the same way and sends a 4 KiB sketch.
+          Taking the higher value in each pair of registers counts shared
+          visitors once. Sketches omit raw IDs, but they don’t guarantee
+          anonymity.
+        </footer>
+      </div>
+    </div>
+  </main>
+  <template id="tableTools">
+    <div class="split">
+      <section>
+        <div class="row">
+          <h2 class="inputTitle"></h2>
+          <button class="plain sampleData">Try sample</button>
+        </div>
+        <div class="sources"></div>
+        <div class="row go">
+          <button class="run">Start counting</button>
+          <small class="progress" role="status">Select a file</small>
+        </div>
+        <progress max="1" value="0" aria-label="File progress"></progress>
+      </section>
+      <section class="report">
+        <div class="row">
+          <h2 class="reportTitle">Distinct values</h2>
+          <small class="badge">4 KiB per sketch</small>
+        </div>
+        <div class="stats">
+          <div>
+            <small class="label1">Exact count</small
+            ><strong class="value1">—</strong>
+          </div>
+          <div>
+            <small class="label2">HyperLogLog</small
+            ><strong class="value2">—</strong>
+          </div>
+        </div>
+        <div class="plot">
+          <small
+            >Distinct values by bytes read ·
+            <span style="color: #70d8ff">Exact</span> /
+            <span style="color: var(--green)">Estimate</span></small
+          >
+          <canvas aria-label="Estimated and exact count history"></canvas>
+        </div>
+        <div class="range" hidden></div>
+        <div class="details"></div>
+        <p class="notice" role="status"></p>
+      </section>
+    </div>
+    <footer>
+      Files stay on your device. Empty and missing fields are skipped. Spaces
+      and case matter. Exact counting stops per column after 100,000 keys, 4 MiB
+      of unique values or a field over 1 MiB. HyperLogLog keeps going.
+    </footer>
+  </template>
+  <template id="sourceTools">
+    <div class="source">
+      <button class="pick">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 16V3M6 9L12 3L18 9M3 15V21H21V15" /></svg
+        ><span>Choose or drop CSV / TSV</span>
+      </button>
+      <input hidden type="file" class="upload" />
+      <div class="options">
+        <label
+          >Delimiter<select class="sep">
+            <option value="0">Auto</option>
+            <option value="44">Comma</option>
+            <option value="9">Tab</option>
+          </select></label
+        >
+        <label
+          >First row<select class="header">
+            <option value="yes">Headers</option>
+            <option value="no">Data</option>
+          </select></label
+        >
+      </div>
+      <div class="fieldChoice">
+        <label
+          ><span>Column</span
+          ><select class="column"></select></label
+        ><input
+          type="number"
+          min="1"
+          step="1"
+          max="4294967295"
+          value="1"
+          hidden
+          aria-label="Column number"
+        />
+      </div>
+      <small class="hint"></small>
+    </div>
+  </template>
+
+  <dialog aria-labelledby="guide">
+    <div class="row">
+      <h2 id="guide">How it works</h2>
+      <form method="dialog"><button>Close</button></form>
+    </div>
+    <p>
+      Try increasing duplicates. The stream repeats earlier items to reach the
+      selected share of repeats, rounded to whole events. Replay keeps the same
+      seed. New seed changes the hash and coin flips.
+    </p>
+    <p>
+      <b>Morris</b> flips a virtual coin for each event. At level k it needs k
+      heads in a row to advance. Each lit block is one level. The estimate is 2ᵏ
+      − 1.
+    </p>
+    <p>
+      <b>Flajolet–Martin</b> sorts hashes into bitmaps. A column lights up at
+      the position of the first one bit, counting from the bottom. The first gap
+      in each column helps estimate the total.
+    </p>
+    <p>
+      <b>LogLog and HyperLogLog</b> keep the highest position seen in each
+      bucket. They have identical bars. LogLog combines powers of two with a
+      geometric mean. HyperLogLog uses a harmonic mean, so extreme values have
+      less influence.
+    </p>
+    <p>
+      The distinct charts show up to 32 buckets and 16 levels. With sparse data,
+      empty buckets help estimate the count. Memory covers each sketch alone.
+      Error compares the unrounded estimate to the exact count.
+    </p>
+    <p>
+      <b>Your text and Merge sites</b> use a 64-bit hash and Ertl’s estimator.
+      The text grid groups eight registers per square. Brighter squares show
+      higher ranks. The circles label groups and stay the same size as the
+      numbers change. The bars show how the merged sketch takes the higher rank
+      at each position.
+    </p>
+    <p>
+      <b>File counts</b> hash nonempty values in one column. Choose the
+      delimiter manually if the preview looks wrong. Quoted line breaks count as
+      part of the value.
+    </p>
+    <p>
+      <b>Intersection ranges</b> use a jackknife. We omit the same group of
+      buckets from both sketches in turn, then measure how much the overlap
+      estimate changes. The approximate 95% range is a guide, especially
+      uncertain with very few values.
+    </p>
+  </dialog>
+  <script src="counters.js"></script>
+  <script src="tables.js"></script>
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const fmt = (n) => Math.round(n).toLocaleString("en-US");
+    const colors = ["#baff75", "#70d8ff", "#ba9aff", "#ffad73"];
+    const names = ["Morris", "Flajolet–Martin", "LogLog", "HyperLogLog"];
+    $(".grid").innerHTML = names
+      .map(
+        (name, i) => `<article style="--ink:${colors[i]}">
+<h3>${name}</h3><div class="kind">${i ? "Distinct items" : "All events"}</div>
+<small>Estimate</small><strong class="number"></strong><canvas class="chart" aria-hidden="true"></canvas><small class="caption"></small>
+<dl>${["True count", "Error", "Memory"].map((label) => `<div class="row"><dt>${label}</dt><dd></dd></div>`).join("")}</dl></article>`,
+      )
+      .join("");
+    const inputs = [...document.querySelectorAll(".controls input")];
+    const cards = [...document.querySelectorAll(".grid article")];
+    let seed = 42,
+      stream,
+      distinct,
+      total,
+      seen,
+      frame,
+      start;
+    function canvas(el) {
+      const w = el.clientWidth,
+        h = el.clientHeight,
+        d = devicePixelRatio;
+      el.width = w * d;
+      el.height = h * d;
+      const ctx = el.getContext("2d");
+      ctx.scale(d, d);
+      return { ctx, w, h };
+    }
+    function wave() {
+      const { ctx, w, h } = canvas($("#wave"));
+      for (let i = 0; i < 90; i++) {
+        for (let j = 0; j < 21; j++) {
+          const x = i / 90,
+            t = j / 20;
+          const y =
+            0.49 +
+            0.19 * Math.sin(10 * x - 2 * t) +
+            0.23 * (t - 0.5) * Math.cos(x * 6);
+          ctx.fillStyle = colors[Math.floor(j / 5.3)];
+          ctx.globalAlpha = 0.45 + 0.5 * Math.sin(Math.PI * x);
+          ctx.beginPath();
+          ctx.arc(w * x, h * y, 1.25, 0, 7);
+          ctx.fill();
+        }
+      }
+    }
+    function chart(card, i) {
+      const { ctx, w, h } = canvas(card.querySelector("canvas"));
+      const cols = i === 1 ? Math.min(32, stream.bits.length) : 32,
+        rows = i ? 16 : 4;
+      for (let x = 0; x < cols; x++)
+        for (let y = 0; y < rows; y++) {
+          const on =
+            i === 0
+              ? y === 0 && x < stream.morris[0]
+              : i === 1
+                ? (stream.bits[x] >>> y) & 1
+                : stream.regs[x] > y;
+          ctx.fillStyle = on ? colors[i] : "#2b3036";
+          if (!i && y > 0) continue;
+          ctx.fillRect(
+            (x * w) / cols,
+            i ? h - ((y + 1) * h) / rows : 0,
+            w / cols - 1.6,
+            i ? h / rows - 1.5 : h,
+          );
+        }
+      card.querySelector(".caption").textContent =
+        i === 0
+          ? "Counter level · " + stream.morris[0]
+          : i === 1
+            ? stream.bits.length + " bitmaps"
+            : stream.regs.length + " registers";
+    }
+    function render() {
+      $("#progress b").textContent =
+        fmt(stream.events) + " / " + fmt(total) + " events";
+      $("#bar").style.width = (100 * stream.events) / total + "%";
+      $("#seed").textContent = seed;
+      const playLabel = frame
+        ? "Ⅱ　Pause"
+        : '<svg viewBox="0 0 24 24"><path d="M5 3L21 12L5 21Z"/></svg>' +
+          (stream.events === total ? "Replay" : "Resume");
+      // Keep the click target stable while the registers animate.
+      const play = $("#play");
+      if (play.dataset.label !== playLabel) {
+        play.dataset.label = playLabel;
+        play.innerHTML = playLabel;
+      }
+      stream.estimates().forEach((value, i) => {
+        const card = cards[i],
+          exact = i ? seen : stream.events;
+        card.querySelector("strong").textContent = fmt(value);
+        const [truth, error, memory] = card.querySelectorAll("dd");
+        truth.textContent = fmt(exact);
+        const delta = exact ? (value / exact - 1) * 100 : 0;
+        error.textContent = (delta >= 0.05 ? "+" : "") + delta.toFixed(1) + "%";
+        memory.textContent = (i ? stream.regs.byteLength : 1) + " B";
+        chart(card, i);
+      });
+    }
+    function advance(target) {
+      while (stream.events < target) {
+        const next = Math.ceil(((stream.events + 1) * distinct) / total);
+        stream.add(
+          next > seen ? next : 1 + (hash32(stream.events, seed) % seen),
+        );
+        seen = next;
+      }
+      render();
+    }
+    function reset(finish) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      const [n, duplicates, p] = inputs.map((input) => +input.value);
+      distinct = n;
+      total = Math.round((n * 100) / (100 - duplicates));
+      seen = 0;
+      stream = new Counters(p, seed);
+      inputs.forEach((input, i) => {
+        input.style.setProperty(
+          "--pos",
+          (100 * (input.value - input.min)) / (input.max - input.min) + "%",
+        );
+        const text = [fmt(n), duplicates + "%", (1 << p) + " B"][i];
+        input.previousElementSibling.textContent = text;
+        input.setAttribute("aria-valuetext", text);
+      });
+      advance(finish ? total : 0);
+    }
+    function tick(now) {
+      const target = Math.min(
+        total,
+        Math.max(stream.events, Math.floor((total * (now - start)) / 8000)),
+      );
+      frame = target < total ? requestAnimationFrame(tick) : 0;
+      advance(target);
+    }
+    $("#play").onclick = () => {
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        render();
+        return;
+      }
+      if (stream.events === total) reset(false);
+      start = performance.now() - (8000 * stream.events) / total;
+      frame = requestAnimationFrame(tick);
+      render();
+    };
+    $("#shuffle").onclick = () => {
+      seed = 1 + Math.floor(Math.random() * 999999);
+      reset(true);
+    };
+    inputs.forEach((input) => (input.oninput = () => reset(true)));
+    const encoder = new TextEncoder();
+    function errorText(estimate, truth) {
+      const error = truth ? (estimate / truth - 1) * 100 : 0;
+      return (error >= 0.005 ? "+" : "") + error.toFixed(2) + "%";
+    }
+
+    let local = new Sketch(),
+      fileRequest = 0,
+      revision = 0;
+    function activity() {
+      const { ctx, w, h } = canvas($("#activity"));
+      for (let i = 0; i < 512; i++) {
+        const rank = Math.max(...local.regs.subarray(i * 8, i * 8 + 8));
+        ctx.fillStyle = rank ? colors[0] : "#303438";
+        ctx.globalAlpha = rank ? Math.min(1, 0.27 + rank * 0.1) : 1;
+        ctx.fillRect(
+          ((i % 64) * w) / 64,
+          (Math.floor(i / 64) * h) / 8,
+          w / 64 - 1,
+          h / 8 - 1,
+        );
+      }
+      const filled = local.regs.reduce((n, r) => n + (r > 0), 0);
+      $("#occupied").textContent = fmt(filled) + " / 4,096 filled";
+    }
+    function showCounts(n, unique) {
+      const value = local.estimate();
+      $("#truth").textContent = fmt(unique);
+      $("#approx").textContent = fmt(value);
+      $("#error").textContent = errorText(value, unique);
+      $("#repeats").textContent = fmt(n - unique);
+      activity();
+    }
+    const limit = 4 * 1024 * 1024;
+    function clearResults(message) {
+      local = new Sketch();
+      showCounts(0, 0);
+      $("#status").textContent = message;
+    }
+    async function countText(text, id) {
+      if (id !== revision) return;
+      if (encoder.encode(text).length > limit)
+        return clearResults("Text exceeds 4 MiB");
+      clearResults("Counting…");
+      const exact = new Set();
+      let start = 0,
+        n = 0;
+      while (start < text.length) {
+        let end = text.indexOf("\n", start);
+        if (end < 0) end = text.length;
+        const line = text.slice(start, end);
+        exact.add(line);
+        local.add(encoder.encode(line));
+        start = end + 1;
+        if (++n % 10000 === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          if (id !== revision) return;
+        }
+      }
+      showCounts(n, exact.size);
+      $("#status").textContent = fmt(n) + (n === 1 ? " line" : " lines");
+    }
+    async function readFile(file) {
+      if (!file) return;
+      const request = ++fileRequest;
+      const message = $("#fileMessage");
+      if (file.size > limit) {
+        message.textContent = "File exceeds 4 MiB";
+        return;
+      }
+      message.textContent = "Reading…";
+      let text;
+      try {
+        const bytes = await file.arrayBuffer();
+        if (request !== fileRequest) return;
+        text = new TextDecoder("utf-8", {
+          fatal: true,
+          ignoreBOM: true,
+        }).decode(bytes);
+      } catch {
+        if (request === fileRequest)
+          message.textContent = "Could not read UTF-8 text";
+        return;
+      }
+      // Count exactly what the textarea displays, including its LF normalization.
+      replaceText(text);
+    }
+    $("#choose").onclick = () => $("#file").click();
+    $("#file").onchange = (e) => {
+      readFile(e.target.files[0]);
+      e.target.value = "";
+    };
+    $("#drop").ondragover = (e) => {
+      e.preventDefault();
+      $("#drop").classList.add("drag");
+    };
+    $("#drop").ondragleave = () => $("#drop").classList.remove("drag");
+    $("#drop").ondrop = (e) => {
+      e.preventDefault();
+      $("#drop").classList.remove("drag");
+      if (e.dataTransfer.files.length) readFile(e.dataTransfer.files[0]);
+      else if (e.dataTransfer.getData("text/plain"))
+        replaceText(e.dataTransfer.getData("text/plain"));
+    };
+    function cancelFile() {
+      ++fileRequest;
+      $("#fileMessage").textContent = "";
+    }
+    function replaceText(value) {
+      cancelFile();
+      $("#paste").value = value;
+      countText($("#paste").value, ++revision);
+    }
+    $("#paste").oninput = () => {
+      cancelFile();
+      const id = ++revision;
+      setTimeout(() => {
+        if (id === revision) countText($("#paste").value, id);
+      }, 120);
+    };
+    $("#clear").onclick = () => replaceText("");
+    $("#example").onclick = () =>
+      replaceText(
+        Array.from(
+          { length: 12000 },
+          (_, i) => "visit-" + String((i * 137) % 8240).padStart(5, "0"),
+        ).join("\n"),
+      );
+
+    const sites = ["Site A", "Site B", "Merged"];
+    $("#ribbons").innerHTML = sites
+      .map(
+        (name, i) =>
+          '<div class="ribbon" style="--ink:' +
+          colors[[1, 2, 0][i]] +
+          '">' +
+          name +
+          '<canvas aria-hidden="true"></canvas></div>',
+      )
+      .join("");
+    let siteA;
+    function site(start) {
+      const s = new Sketch();
+      for (let i = start; i < start + 10000; i++)
+        s.add(encoder.encode(String(i)));
+      return s;
+    }
+    function drawMerge() {
+      const input = $("#overlap"),
+        share = +input.value,
+        unique = 10000 - share * 100;
+      $("#percent").textContent = share + "%";
+      input.style.setProperty("--pos", share + "%");
+      $("#onlyA").textContent = $("#onlyB").textContent = fmt(unique);
+      $("#shared").textContent = fmt(10000 - unique);
+      siteA ??= site(0);
+      const siteB = site(unique),
+        union = new Sketch();
+      union.merge(siteA);
+      union.merge(siteB);
+      const total = 10000 + unique;
+      const r = intersection(siteA, siteB),
+        truth = 10000 - unique;
+      $("#simEstimate").textContent = fmt(r.value);
+      $("#simTruth").textContent = fmt(truth);
+      rangeReport($("#exampleRange"), r);
+      $("#simLesson").textContent =
+        "Subtract the estimated union from A + B. Here the result is off by " +
+        fmt(Math.abs(r.value - truth)) +
+        " visitors" +
+        (truth ? " (" + errorText(r.value, truth) + ")" : "") +
+        ". " +
+        (r.low === 0
+          ? "The overlap is small compared with the errors in those three counts."
+          : "Try 1% to see the same subtraction amplify small errors.");
+
+      $("#visitors").textContent = fmt(total);
+      $("#merged").textContent = fmt(union.estimate());
+      $("#mergeError").textContent = errorText(union.estimate(), total);
+      document.querySelectorAll(".ribbon canvas").forEach((el, i) => {
+        const { ctx, w, h } = canvas(el),
+          regs = [siteA, siteB, union][i].regs;
+        ctx.fillStyle = el.parentElement.style.getPropertyValue("--ink");
+        const peak = Math.max(...union.regs.subarray(0, 32));
+        for (let j = 0; j < 32; j++) {
+          const height = (regs[j] * h) / peak;
+          ctx.fillRect((j * w) / 32, h - height, w / 32 - 2, height);
+        }
+      });
+    }
+    $("#overlap").oninput = drawMerge;
+    $("#rare").onclick = () => {
+      $("#overlap").value = 1;
+      drawMerge();
+    };
+    function rangeReport(el, r) {
+      el.hidden = false;
+      const label = document.createElement("small");
+      label.textContent = "Approx. 95% range for the intersection";
+      const interval = document.createElement("strong");
+      interval.textContent = fmt(r.low) + " – " + fmt(r.high);
+      const warning = document.createElement("p");
+      warning.className = r.low === 0 ? "caution" : "";
+      warning.textContent =
+        r.low === 0
+          ? "Zero is plausible. Counting error can hide a small overlap."
+          : "This range estimates sampling error. It can miss the true count.";
+      el.replaceChildren(label, interval, warning);
+    }
+
+    function tableView(root, pair) {
+      root.append($("#tableTools").content.cloneNode(true));
+      const find = (selector) => root.querySelector(selector);
+      const run = find(".run"),
+        status = find(".progress"),
+        progress = find("progress");
+      const mode = () => (pair ? $("#sourceMode").value : "single");
+      let revision = 0,
+        running = false,
+        history = [];
+      find(".inputTitle").textContent = pair
+        ? "Choose sets"
+        : "Choose a column";
+      if (pair) {
+        find(".reportTitle").textContent = "Overlap estimates";
+        find(".label1").textContent = "Union";
+        find(".label2").textContent = "Intersection";
+        find(".plot").hidden = true;
+      }
+      function resetJob(message = "Ready") {
+        revision++;
+        running = false;
+        run.textContent = pair ? "Compare sets" : "Start counting";
+        status.textContent = message;
+        progress.value = 0;
+        history = [];
+        find(".value1").textContent = find(".value2").textContent = "—";
+        find(".details").replaceChildren();
+        find(".notice").textContent = "";
+        find(".range").hidden = true;
+        if (!pair) drawPlot();
+      }
+      function makeSource(i) {
+        find(".sources").append($("#sourceTools").content.cloneNode(true));
+        const node = find(".sources").lastElementChild;
+        const get = (selector) => node.querySelector(selector);
+        const pick = get(".pick"),
+          upload = get(".upload"),
+          sep = get(".sep"),
+          header = get(".header");
+        if (pair)
+          pick.querySelector("span").textContent =
+            "Choose or drop file " + (i ? "B" : "A");
+        let file,
+          bytes,
+          token = 0,
+          delimiter;
+        const choices = [get(".fieldChoice")];
+        if (pair && !i) {
+          const extra = choices[0].cloneNode(true);
+          choices.push(extra);
+          get(".hint").before(extra);
+        }
+        for (const [k, box] of choices.entries()) {
+          if (pair)
+            box.querySelector("span").textContent =
+              i || k ? "Column B" : "Column A";
+          const menu = box.querySelector("select"),
+            manual = box.querySelector("input");
+          menu.onchange = () => {
+            manual.hidden = menu.value !== "custom";
+            resetJob();
+          };
+          manual.oninput = () => resetJob();
+        }
+        function preview() {
+          resetJob();
+          if (!bytes) return;
+          const guess = guessSeparator(bytes);
+          sep.options[0].textContent =
+            guess === 9 ? "Auto · Tab" : "Auto · Comma";
+          delimiter = +sep.value || guess;
+          let names = [];
+          try {
+            names = previewColumns(bytes, delimiter);
+            get(".hint").textContent =
+              names.length === 1
+                ? "Only one column found. Check the delimiter."
+                : "";
+          } catch (error) {
+            get(".hint").textContent = error.message;
+          }
+          for (const [k, box] of choices.entries()) {
+            const menu = box.querySelector("select");
+            menu.replaceChildren();
+            names.forEach((name, index) => {
+              const title =
+                header.value === "yes" && name ? name : "Column " + (index + 1);
+              menu.add(
+                new Option(index + 1 + " · " + title, String(index + 1)),
+              );
+            });
+            menu.add(new Option("Enter column number…", "custom"));
+            menu.selectedIndex = k && names.length > 1 ? 1 : 0;
+            box.querySelector("input").hidden = menu.value !== "custom";
+          }
+        }
+        async function choose(next) {
+          if (!next) return;
+          const request = ++token;
+          resetJob("Reading preview…");
+          file = bytes = null;
+          try {
+            const prefix = await next.slice(0, chunkSize).arrayBuffer();
+            if (request !== token) return;
+            file = next;
+            pick.querySelector("span").textContent =
+              (pair ? (i ? "B · " : "A · ") : "") + file.name;
+            bytes = stripBOM(new Uint8Array(prefix));
+            preview();
+          } catch {
+            if (request === token) resetJob("Cannot open file");
+          }
+        }
+        sep.onchange = header.onchange = preview;
+        pick.onclick = () => upload.click();
+        upload.onchange = () => {
+          choose(upload.files[0]);
+          upload.value = "";
+        };
+        pick.ondragover = (e) => {
+          e.preventDefault();
+          pick.classList.add("drag");
+        };
+        pick.ondragleave = () => pick.classList.remove("drag");
+        pick.ondrop = (e) => {
+          e.preventDefault();
+          pick.ondragleave();
+          choose(e.dataTransfer.files[0]);
+        };
+        return {
+          choose,
+          layout() {
+            node.hidden = !!i && mode() !== "files";
+            if (choices[1]) choices[1].hidden = mode() !== "columns";
+          },
+          read(k = 0) {
+            if (!file) throw new Error("Choose a file first.");
+            const box = choices[k],
+              menu = box.querySelector("select");
+            const index = +(menu.value === "custom"
+              ? box.querySelector("input").value
+              : menu.value);
+            if (!Number.isInteger(index) || index < 1 || index > 4294967295)
+              throw new Error("Enter a positive column number.");
+            return {
+              file,
+              delimiter,
+              header: header.value === "yes",
+              counter: new ColumnCount(index),
+            };
+          },
+        };
+      }
+      const left = makeSource(0),
+        right = pair ? makeSource(1) : null;
+      if (pair)
+        $("#sourceMode").onchange = () => {
+          resetJob();
+          root.hidden = mode() === "example";
+          $("#simulation").hidden = !root.hidden;
+          left.layout();
+          right.layout();
+          if (root.hidden) drawMerge();
+        };
+      find(".sampleData").onclick = async () => {
+        const data = Array.from(
+          { length: 12000 },
+          (_, i) => "id-" + (i % 8240) + ",id-" + (8100 + (i % 6900)),
+        ).join("\n");
+        const file = new File(["Current,Previous\n", data], "visits.csv");
+        for (const select of root.querySelectorAll(".options select"))
+          select.selectedIndex = 0;
+        await left.choose(file);
+        if (mode() === "files")
+          await right.choose(
+            new File(
+              [
+                "Visits\n",
+                data
+                  .split("\n")
+                  .map((line) => line.split(",")[1])
+                  .join("\n"),
+              ],
+              "previous.csv",
+            ),
+          );
+      };
+      function drawPlot() {
+        const { ctx, w, h } = canvas(find(".plot canvas"));
+        ctx.strokeStyle = "#303438";
+        for (let j = 0; j <= 4; j++) ctx.strokeRect(0, (j * h) / 4, w, 0.1);
+        const max = Math.max(1, ...history.flatMap((point) => point.slice(1)));
+        for (const k of [1, 2]) {
+          ctx.strokeStyle = colors[k === 1 ? 1 : 0];
+          ctx.lineWidth = k === 1 ? 4 : 2;
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          for (const point of history)
+            if (point[k] != null)
+              ctx.lineTo(point[0] * w, h - 2 - ((h - 5) * point[k]) / max);
+          ctx.stroke();
+        }
+      }
+      function paint(a, b, fraction) {
+        const details = find(".details");
+        details.replaceChildren();
+        function detail(title, value) {
+          const row = document.createElement("div");
+          row.className = "row summary";
+          const label = document.createElement("small"),
+            number = document.createElement("b");
+          label.textContent = title;
+          number.textContent = value;
+          row.append(label, number);
+          details.append(row);
+        }
+        if (pair) {
+          const r = intersection(a.sketch, b.sketch);
+          find(".value1").textContent = fmt(r.u);
+          find(".value2").textContent = fmt(r.value);
+          rangeReport(find(".range"), r);
+          detail("A / B estimates", fmt(r.x) + " / " + fmt(r.y));
+          if (a.exact && b.exact) {
+            const shared = a.shared + b.shared;
+            detail(
+              "Exact union / intersection",
+              fmt(a.exact.size + b.exact.size - shared) + " / " + fmt(shared),
+            );
+            detail(
+              "Intersection absolute error",
+              fmt(Math.abs(r.value - shared)),
+            );
+          }
+        } else {
+          const estimate = a.sketch.estimate();
+          find(".value1").textContent = a.exact ? fmt(a.exact.size) : "Stopped";
+          find(".value2").textContent = fmt(estimate);
+          if (a.exact)
+            detail("Estimate error", errorText(estimate, a.exact.size));
+          history.push([fraction, a.exact?.size ?? null, estimate]);
+          if (history.length > 256)
+            history = history.filter((_, i) => i % 2 === 0);
+          drawPlot();
+        }
+        for (const c of b ? [a, b] : [a]) {
+          const label = b ? (c === a ? "A · " : "B · ") : "";
+          detail(
+            label + "Rows / missing",
+            fmt(c.rows) + " / " + fmt(c.rows - c.accepted),
+          );
+          if (!c.exact) detail(label + "Distinct before stop", fmt(c.lower));
+        }
+        if (!a.exact || (b && !b.exact))
+          find(".notice").textContent =
+            "Exact counting stopped at the memory limit. Estimates continue.";
+      }
+      run.textContent = pair ? "Compare sets" : "Start counting";
+      run.onclick = async () => {
+        if (running) {
+          resetJob("Cancelled");
+          return;
+        }
+        resetJob("Counting…");
+        const job = revision,
+          cancelled = () => job !== revision;
+        try {
+          const a = left.read(),
+            b = pair
+              ? mode() === "files"
+                ? right.read()
+                : left.read(1)
+              : null;
+          if (b) {
+            a.counter.peer = b.counter;
+            b.counter.peer = a.counter;
+          }
+          running = true;
+          run.textContent = "Cancel";
+          const separate = mode() === "files",
+            total = a.file.size + (separate ? b.file.size : 0);
+          let last = 0,
+            sampled = 0;
+          const update = (bytes) => {
+            const now = performance.now();
+            const fraction = bytes / (total || 1);
+            if (now - last < 100 && (pair || fraction - sampled < 1 / 64))
+              return;
+            last = now;
+            sampled = fraction;
+            progress.value = fraction;
+            status.textContent = Math.floor(100 * fraction) + "% read";
+            paint(a.counter, b?.counter, fraction);
+          };
+          await scanTable(
+            a.file,
+            a.delimiter,
+            a.header,
+            b && !separate ? [a.counter, b.counter] : [a.counter],
+            update,
+            cancelled,
+          );
+          if (cancelled()) return;
+          if (separate)
+            await scanTable(
+              b.file,
+              b.delimiter,
+              b.header,
+              [b.counter],
+              (n) => update(a.file.size + n),
+              cancelled,
+            );
+          if (cancelled()) return;
+          paint(a.counter, b?.counter, 1);
+          progress.value = 1;
+          status.textContent = "Complete";
+          running = false;
+          run.textContent = "Run again";
+        } catch (error) {
+          if (!cancelled()) resetJob(error.message);
+        }
+      };
+      return drawPlot;
+    }
+    const repaintTable = tableView($("#singleTable"), false);
+    tableView($("#pairTable"), true);
+
+    const views = {
+      table: [
+        "Count a column",
+        "Stream a CSV or TSV file from your device. No upload or file size limit.",
+      ],
+      compare: [
+        "Approximate counting",
+        "Four algorithms, one stream. See how much you can count with a few bytes.",
+      ],
+      text: [
+        "Count your lines",
+        "Compare an exact count with HyperLogLog. Your text stays on this device.",
+      ],
+      merge: [
+        "How much overlaps?",
+        "The union counts everything once. The intersection counts what both sets share.",
+      ],
+    };
+    function showView() {
+      const view = Object.hasOwn(views, location.hash.slice(1))
+        ? location.hash.slice(1)
+        : "compare";
+      if (frame) $("#play").click();
+      document
+        .querySelectorAll("[data-view]")
+        .forEach((panel) => (panel.hidden = panel.dataset.view !== view));
+      document.querySelectorAll(".tabs a").forEach((link) => {
+        if (link.hash === "#" + view) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      });
+      $("h1").textContent = views[view][0];
+      $("header p").textContent = views[view][1];
+      document.title = "Count Lab · " + views[view][0];
+      redraw();
+    }
+    function redraw() {
+      wave();
+      if (!$('[data-view="text"]').hidden) activity();
+      else if (!$("#singleTable").hidden) repaintTable();
+      else if (!$('[data-view="merge"]').hidden) {
+        if (!$("#simulation").hidden) drawMerge();
+      } else render();
+    }
+    window.onresize = redraw;
+    window.onhashchange = showView;
+    reset(true);
+    showView();
+  </script>
+</html>
